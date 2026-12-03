@@ -1,5 +1,6 @@
 from unittest.mock import MagicMock
 
+import pytest
 import requests
 
 from atlassian_agent.models import Response
@@ -31,6 +32,7 @@ def test_response_json_failure():
     assert res.message == "Error: Internal Server Error"
 
 
+@pytest.mark.spec("CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R003")
 def test_response_html_error_page_is_summarised():
     mock_resp = MagicMock(spec=requests.Response)
     mock_resp.status_code = 404
