@@ -11,6 +11,8 @@ logger = logging.getLogger(__name__)
 
 
 class BaseAtlassianClient:
+    _REQUEST_TIMEOUT: int = 30
+
     def __init__(
         self,
         base_url: str,
@@ -42,7 +44,9 @@ class BaseAtlassianClient:
     ) -> Response:
         url = f"{self.base_url}/{path.lstrip('/')}"
         try:
-            response = self.session.request(method, url, params=params, json=json)
+            response = self.session.request(
+                method, url, params=params, json=json, timeout=self._REQUEST_TIMEOUT
+            )
             # We don't call raise_for_status() immediately to handle error responses gracefully in the Response model
             return Response.from_requests_response(response)
         except Exception as e:
