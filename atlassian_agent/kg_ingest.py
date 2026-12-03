@@ -23,10 +23,13 @@ Every public ingest function is ``async`` and must be awaited; each accepts an
 
 from __future__ import annotations
 
+import hashlib
+from pathlib import Path
 from typing import Any
 
 from scion_sdk.ingest import (
     ChangeSet,
+    ContractSource,
     Document,
     Entity,
     IngestBinding,
@@ -39,9 +42,17 @@ from scion_sdk.ingest import (
 
 _STREAM = "atlassian"
 
-_BINDING = IngestBinding.for_package("atlassian_agent", stream=_STREAM)
+#: The local declaration the engine must have accepted: the connector's mappings.
+_DECLARATION = Path(__file__).parent / "ontology" / "mappings" / "source.yaml"
+
+#: The contract every binding of this connector runs under; its digest is the
+#: SHA-256 of the shipped mapping declaration, so a changed declaration is
+#: refused (``contract_not_accepted``) until the engine accepts the new one.
+CONTRACT = ContractSource(digest=hashlib.sha256(_DECLARATION.read_bytes()).hexdigest())
+
+_BINDING = IngestBinding.for_package("atlassian_agent", _STREAM, CONTRACT)
 _PAGE_BINDING = IngestBinding.for_package(
-    "atlassian_agent", stream=_STREAM, document_type="ConfluencePage"
+    "atlassian_agent", _STREAM, CONTRACT, document_type="ConfluencePage"
 )
 
 

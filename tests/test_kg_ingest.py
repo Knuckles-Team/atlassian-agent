@@ -13,15 +13,19 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import pytest
-from scion_sdk.ingest import IngestError, KnowledgeIngest
+from scion_sdk.ingest import AcceptedContract, IngestError, KnowledgeIngest
 
 import atlassian_agent.kg_ingest as kg
+from atlassian_agent.kg_ingest import CONTRACT
 
 
 class _FakeTransport:
     def __init__(self):
         self.requests = []
         self.blobs: list[bytes] = []
+
+    async def accepted_contract(self, _connector):
+        return AcceptedContract(CONTRACT.digest)
 
     async def source_status(self, connector, stream):
         return SimpleNamespace(
@@ -52,7 +56,7 @@ def ingest():
 
 
 def _node_type(record) -> str:
-    return record.mapping_reference.rsplit("/", 1)[-1]
+    return record.mapping_reference.rsplit("#", 1)[-1]
 
 
 def _relation(rel) -> str:

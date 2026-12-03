@@ -178,6 +178,23 @@ _OPERATION_CLIENTS = (
 )
 
 
+def _owner_approval_manifest(client_cls: type, prefix: str) -> list[dict[str, Any]]:
+    """Flag every non-read operation whose name holds the ``merge`` token.
+
+    scion-sdk refuses to serve such an operation unless its manifest entry sets
+    ``owner_approval_required`` (SCION-SCM-R003.3).
+    """
+    from scion_sdk.mcp.method_tools import operation_tool_names, operation_verb
+
+    return [
+        {"method": method, "owner_approval_required": True}
+        for method in operation_tool_names(client_cls, prefix=prefix)
+        if "merge" in method.casefold().split("_")
+        and not method.startswith(("cancel_", "disable_"))
+        and operation_verb(getattr(client_cls, method)) not in ("GET", "HEAD")
+    ]
+
+
 def _operation_targets() -> list[dict[str, Any]]:
     """One operation-tool target per Atlassian API client, named ``<suite>_<operation>``."""
     import importlib
@@ -187,14 +204,17 @@ def _operation_targets() -> list[dict[str, Any]]:
 
     # Jira and Confluence: one jira_<operation> / confluence_<operation> tool per
     # operation; each picks Cloud or Server from configuration when it is called.
-    targets: list[dict[str, Any]] = [
-        {
-            "client_cls": facade_class(product),
-            "get_client": client_factory(product),
-            "prefix": product,
-        }
-        for product in PRODUCTS
-    ]
+    targets: list[dict[str, Any]] = []
+    for product in PRODUCTS:
+        client_cls = facade_class(product)
+        targets.append(
+            {
+                "client_cls": client_cls,
+                "get_client": client_factory(product),
+                "prefix": product,
+                "manifest": _owner_approval_manifest(client_cls, product),
+            }
+        )
     for prefix, module, cls, factory in _OPERATION_CLIENTS:
         client_cls = getattr(
             importlib.import_module(f"atlassian_agent.api.{module}"), cls
@@ -204,6 +224,7 @@ def _operation_targets() -> list[dict[str, Any]]:
                 "client_cls": client_cls,
                 "get_client": getattr(auth, factory),
                 "prefix": prefix,
+                "manifest": _owner_approval_manifest(client_cls, prefix),
             }
         )
     return targets
