@@ -10,10 +10,10 @@ async def dummy_async(*args, **kwargs):
     return None
 
 
-fastmcp.Context.info = dummy_async  # type: ignore[method-assign]
-fastmcp.Context.warning = dummy_async  # type: ignore[method-assign]
-fastmcp.Context.error = dummy_async  # type: ignore[method-assign]
-fastmcp.Context.debug = dummy_async  # type: ignore[method-assign]
+fastmcp.Context.info = dummy_async
+fastmcp.Context.warning = dummy_async
+fastmcp.Context.error = dummy_async
+fastmcp.Context.debug = dummy_async
 
 
 class DictResponse:

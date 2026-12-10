@@ -129,11 +129,11 @@ def _operation(product: str, name: str, source: Callable[..., Any]) -> Any:
     method.__qualname__ = f"{product.capitalize()}API.{name}"
     verb = _METHOD_LINE.search(source.__doc__ or "")
     if verb:
-        method.__http_method__ = verb.group(1)  # type: ignore[attr-defined]
+        method.__http_method__ = verb.group(1)
     # The SDK types the tool from the signature; drop __wrapped__ so it does not
     # read the prefixed source method's name.
-    method.__signature__ = inspect.signature(source)  # type: ignore[attr-defined]
-    del method.__wrapped__  # type: ignore[attr-defined]
+    method.__signature__ = inspect.signature(source)
+    del method.__wrapped__
     return method
 
 
