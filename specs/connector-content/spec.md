@@ -1,5 +1,7 @@
 # CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT — The connector serves its packaged content
 
+Part: conn.business.atlassian-agent — atlassian-agent
+
 Owner: atlassian-agent. Cross-repo IDs: `SCION-CONNECTOR-CONTROL-R071`, `SCION-CONNECTOR-CONTROL-R073`.
 
 ## Purpose and user stories
