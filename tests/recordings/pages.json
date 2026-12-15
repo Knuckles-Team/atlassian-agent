@@ -1,0 +1,51 @@
+{
+  "status_code": 200,
+  "data": {
+    "results": [
+      {
+        "id": "1001",
+        "status": "current",
+        "title": "Platform Core commitment",
+        "spaceId": "10000",
+        "parentId": null,
+        "parentType": "page",
+        "position": null,
+        "authorId": "10001",
+        "ownerId": "10001",
+        "lastOwnerId": "10001",
+        "subtype": "page",
+        "createdAt": "2026-11-01T00:00:00.000Z",
+        "version": "2",
+        "body": "",
+        "_links": {
+          "self": "https://example.invalid/wiki/rest/api/v2/pages/1001",
+          "webui": "/display/10000/Platform+Core+commitment"
+        }
+      },
+      {
+        "id": "1002",
+        "status": "current",
+        "title": "Data Platform runbook",
+        "spaceId": "10000",
+        "parentId": "1001",
+        "parentType": "page",
+        "position": null,
+        "authorId": "10001",
+        "ownerId": "10001",
+        "lastOwnerId": "10001",
+        "subtype": "page",
+        "createdAt": "2026-11-02T00:00:00.000Z",
+        "version": "1",
+        "body": "",
+        "_links": {
+          "self": "https://example.invalid/wiki/rest/api/v2/pages/1002",
+          "webui": "/display/10000/Data+Platform+runbook"
+        }
+      }
+    ],
+    "links": {
+      "base": "https://example.invalid/wiki"
+    }
+  },
+  "message": "Success"
+}

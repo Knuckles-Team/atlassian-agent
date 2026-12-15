@@ -47,6 +47,13 @@
     rdfs:domain :Issue ;
     rdfs:range core:Person .
 
+:commitsService a owl:ObjectProperty ;
+    rdfs:subPropertyOf core:coversService ;
+    rdfs:label "commits service" ;
+    rdfs:comment "Links a page record to the shared service key of the service its commitment names (customer-commitment-link, reference)." ;
+    rdfs:domain core:Document ;
+    rdfs:range core:LinkKey .
+
 # --- fields (owl:DatatypeProperty) ---
 
 :issueKey a owl:DatatypeProperty ;

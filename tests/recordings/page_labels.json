@@ -1,0 +1,21 @@
+{
+  "status_code": 200,
+  "data": {
+    "results": [
+      {
+        "id": "201",
+        "name": "platform-core",
+        "prefix": "org.example.tags"
+      },
+      {
+        "id": "202",
+        "name": "data-platform",
+        "prefix": "org.example.tags"
+      }
+    ],
+    "links": {
+      "base": "https://example.invalid/wiki"
+    }
+  },
+  "message": "Success"
+}

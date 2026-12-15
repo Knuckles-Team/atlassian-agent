@@ -26,6 +26,32 @@ SOURCES = (
         title_field="title",
     ),
     source_meta(
+        tool="confluence_get_page_labels",
+        source_id="atlassian-confluence-page-labels",
+        record_type="ConfluencePage",
+        id_field="id",
+        for_each={
+            "source": "atlassian-confluence-pages",
+            "argument": "id_",
+            "field": "id",
+        },
+        preset={
+            "doc_type": "confluence_page_label",
+            "params_style": "args",
+        },
+        records_path="data.results",
+        server="atlassian-mcp",
+        title_field="name",
+        edges=[
+            {
+                "relationship": "commitsService",
+                "target_field": "name",
+                "contract": "customer-commitment-link",
+                "role": "reference",
+            }
+        ],
+    ),
+    source_meta(
         tool="jira_search_for_issues_using_jql",
         source_id="atlassian-jira-issues",
         record_type="Issue",

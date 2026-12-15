@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Declare the page-labels read as an ingest source: one source reads each page's labels through the existing labels operation, fanned out over the pages source.
+- Emit the customer-commitment-link reference edge for the page records: each label record links to the shared service key of the service its commitment names, as a reference; a value the contract cannot turn into a key refuses that one edge and the run still completes.
+
 ### Changed
 - Require scion-sdk 0.17.1: the connector's link rows ride the SDK's typed refusals and the link contracts the SDK ships from that line.
 
