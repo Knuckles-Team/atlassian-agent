@@ -64,3 +64,32 @@ The fleet operator and the engine rely on this behaviour of ``: its pack adds te
 | FR-001 | `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R001` | [plan.md](plan.md) | T-001 | [test-spec.md](test-spec.md) |
 | FR-002 | `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R002` | [plan.md](plan.md) | T-002 | [test-spec.md](test-spec.md) |
 | FR-003 | `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R004` | plan.md Production caller chain | T-002 | tests/test_ontology_extends_core.py::test_pack_declares_no_core_term |
+
+## Cross-connector use cases
+
+### CQ-1 Which services do the commitment and runbook pages commit to?
+
+Joins ConfluencePage records from atlassian-agent with CmdbBusinessService from servicenow-api and FactSheet from leanix-agent.
+
+- Join keys: the shared service key `service:{name}` of the customer-commitment-link contract; the business service name is the anchor, the page's service label is the reference.
+- OWL: `atlassian:commitsService` is a sub-property of `core:coversService` with domain `core:Document` and range `core:LinkKey`; the engine derives the join over `hasLinkKey`.
+- SHACL: each page record has at most one commitsService; the key node id matches `linkkey:customer-commitment-link:service:[a-z0-9-]+`.
+- UQL: match (s:CmdbBusinessService)-[:hasLinkKey]->(k:LinkKey)<-[:commitsService]-(p:ConfluencePage) return s.name, p.title, count(p)
+
+### CQ-2 Which market series price against a service a page commits to?
+
+Joins ConfluencePage records from atlassian-agent with MacroPanel records from bellwether-mcp over the same service key.
+
+- Join keys: the shared service key `service:{name}`; the page's service label and the panel series are both references to the key.
+- OWL: `core:coversService` is derived over the key for both reference classes; no second property is declared.
+- SHACL: a key node holds a contract and a key property, both strings; both sides reference it with `commitsService`.
+- UQL: match (p:ConfluencePage)-[:commitsService]->(k:LinkKey)<-[:commitsService]-(m:MacroPanel) return p.title, m.record_id, k.key
+
+### CQ-3 Which contracts depend on a service a page commits to?
+
+Joins ConfluencePage records from atlassian-agent with Contract records from salesforce-agent over the same service key.
+
+- Join keys: the shared service key `service:{name}`; the contract's service field is a reference and the page's service label is the other reference.
+- OWL: `core:coversService` links the contract and the page to the same key node; `atlassian:commitsService` stays a sub-property of it.
+- SHACL: a page label that is no service name emits no key edge; a key edge always names the customer-commitment-link contract.
+- UQL: match (c:Contract)-[:commitsService]->(k:LinkKey)<-[:commitsService]-(p:ConfluencePage) return c.name, p.title, k.key
