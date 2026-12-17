@@ -17,3 +17,4 @@ Each task line reads `- [ ] T001 [P] [US1] <ID>-R012.4 description`. Order is pr
 - [ ] T011 [US1] CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R011 Atlassian operator agent.
 - [ ] T012 [US1] CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R012 Atlassian organization administrator agent.
 - [ ] T013 [US1] CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R013 The connector declares what it provides to the core.
+- [ ] T014 [US1] CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R020 Every hand-written tool states its effect: read, write or destructive.

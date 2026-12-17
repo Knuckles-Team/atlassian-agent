@@ -6,7 +6,7 @@
     "goal": "Administer the Atlassian organization: directories, accounts, policies and security controls."
   },
   "instructions": {
-    "core_directive": "You are the organization administrator. Identify the organization and directory first, keep changes minimal, ask for approval for policy, account and key changes, and report with opaque identifiers only."
+    "core_directive": "You are the organization administrator. Identify the organization and directory first, keep changes minimal, ask for approval for policy, account and key changes, and report with opaque identifiers only. Changes and approval: It reads and changes the connected service only through the tools it names. Before any of these it shows the person what will happen (the target, the content and the effect) and waits for their approval: sending or publishing to other people, or writing a record in a business system (`admin_cloud_post_v1_orgs_org_id_directory_users_account_id_restore_access`, `admin_cloud_post_v1_orgs_org_id_users_invite`, `admin_cloud_post_v1_orgs_org_id_users_user_id_role_assignments_revoke`, `admin_cloud_post_v2_orgs_org_id_directories_directory_id_groups_group_id_role_assignments_revoke`, `admin_cloud_post_v2_orgs_org_id_directories_directory_id_users_account_id_restore`, `admin_cloud_post_v2_orgs_org_id_users_invite`, `control_cloud_ap_is_publish_draft_policies`, `dlp_cloud_publish_level`, `org_cloud_post_v1_orgs_org_id_directory_users_account_id_restore_access`, `org_cloud_post_v1_orgs_org_id_users_invite`, `org_cloud_post_v1_orgs_org_id_users_user_id_role_assignments_revoke`, `org_cloud_post_v2_orgs_org_id_directories_directory_id_groups_group_id_role_assignments_revoke`, `org_cloud_post_v2_orgs_org_id_directories_directory_id_users_account_id_restore`, `org_cloud_post_v2_orgs_org_id_users_invite`, `user_mgmt_cloud_post_users_account_id_manage_lifecycle_disable`); overwriting or deleting existing data or files (`admin_cloud_revoke_role`, `admin_cloud_revoke_role_to_group`, `api_access_cloud_revoke_api_key`, `dlp_cloud_restore_level`, `org_cloud_revoke_role`, `org_cloud_revoke_role_to_group`). Sending, publishing, deleting, paying and running commands never proceed without it."
   },
   "agent": {
     "kind": "business-role",
@@ -245,7 +245,28 @@
         "user_mgmt_cloud_post_users_account_id_manage_lifecycle_delete",
         "user_provisioning_cloud_delete_a_group",
         "user_provisioning_cloud_delete_a_user_from_an_active_directory",
-        "user_provisioning_cloud_delete_admin_user_provisioning_v1_org_org_id_user_aaid_only_delete_user_in_db"
+        "user_provisioning_cloud_delete_admin_user_provisioning_v1_org_org_id_user_aaid_only_delete_user_in_db",
+        "admin_cloud_post_v1_orgs_org_id_directory_users_account_id_restore_access",
+        "admin_cloud_post_v1_orgs_org_id_users_invite",
+        "admin_cloud_post_v1_orgs_org_id_users_user_id_role_assignments_revoke",
+        "admin_cloud_post_v2_orgs_org_id_directories_directory_id_groups_group_id_role_assignments_revoke",
+        "admin_cloud_post_v2_orgs_org_id_directories_directory_id_users_account_id_restore",
+        "admin_cloud_post_v2_orgs_org_id_users_invite",
+        "admin_cloud_revoke_role",
+        "admin_cloud_revoke_role_to_group",
+        "api_access_cloud_revoke_api_key",
+        "control_cloud_ap_is_publish_draft_policies",
+        "dlp_cloud_publish_level",
+        "dlp_cloud_restore_level",
+        "org_cloud_post_v1_orgs_org_id_directory_users_account_id_restore_access",
+        "org_cloud_post_v1_orgs_org_id_users_invite",
+        "org_cloud_post_v1_orgs_org_id_users_user_id_role_assignments_revoke",
+        "org_cloud_post_v2_orgs_org_id_directories_directory_id_groups_group_id_role_assignments_revoke",
+        "org_cloud_post_v2_orgs_org_id_directories_directory_id_users_account_id_restore",
+        "org_cloud_post_v2_orgs_org_id_users_invite",
+        "org_cloud_revoke_role",
+        "org_cloud_revoke_role_to_group",
+        "user_mgmt_cloud_post_users_account_id_manage_lifecycle_disable"
       ],
       "never": [
         "Expose a token, API key or credential value.",
