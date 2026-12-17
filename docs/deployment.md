@@ -118,7 +118,7 @@ for the shared (Cloud) connection:
 
 Jira and Confluence **Server / Data Center** instances may be configured separately
 with their own credentials (`ATLASSIAN_JIRA_SERVER_URL` / `_USER` / `_TOKEN` /
-`_VERIFY`, and `ATLASSIAN_CONFLUENCE_SERVER_URL` / `_USER` / `_TOKEN` / `_VERIFY`).
+`_TLS_PROFILE`, and `ATLASSIAN_CONFLUENCE_SERVER_URL` / `_USER` / `_TOKEN` / `_TLS_PROFILE`).
 Each tool group also has a `*_TOOL` toggle (for example `JIRA_ISSUE_TOOL`,
 `CONFLUENCE_PAGE_TOOL`, `ATLASSIAN_ADMIN_TOOL`) to register only the surface the operator need.
 The full set, grouped by product, is documented in

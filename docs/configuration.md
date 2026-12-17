@@ -1,8 +1,8 @@
 # Configuration, trust, and privacy
 
 This page is the operator contract for `atlassian-agent`. Package-specific endpoint,
-authentication, tool-toggle, and model settings remain documented in the
-repository README and the installed command's `--help` output. Runtime values
+authentication, tool-toggle, and model settings are documented below, in
+`.env.example`, and in the installed command's `--help` output. Runtime values
 must be injected by the launcher; they do not belong in source, packaged skill
 content, traces, or generated reports.
 
@@ -19,6 +19,54 @@ Treat those artifacts as a unit during release and deployment. Do not enable a
 skill whose certification or tool-schema fingerprint does not match the
 installed package. Use the compact/intent-oriented tool surface for delegated
 agents; expose verbose per-operation tools only for compatibility or debugging.
+
+## Connections and authentication
+
+### Shared and per-suite connection settings
+
+Every suite reads its own settings first and falls back to the shared
+`ATLASSIAN_AGENT_*` values (`ATLASSIAN_AGENT_URL`, `ATLASSIAN_AGENT_USER`,
+`ATLASSIAN_AGENT_TOKEN`). `ATLASSIAN_TLS_PROFILE` is the shared TLS profile
+selector; TLS verification is always on.
+
+A suite override is `ATLASSIAN_<SUITE>_URL`, `_USER`, `_TOKEN`, `_TLS_PROFILE`
+and `_BEARER_TOKEN`, where `<SUITE>` is one of:
+
+| Suite | `<SUITE>` |
+|---|---|
+| Jira Cloud / Server or Data Center | `JIRA_CLOUD` / `JIRA_SERVER` |
+| Confluence Cloud / Server or Data Center | `CONFLUENCE_CLOUD` / `CONFLUENCE_SERVER` |
+| Cloud administration suites | `ADMIN_CLOUD`, `API_ACCESS_CLOUD`, `CONTROL_CLOUD`, `DLP_CLOUD`, `ORG_CLOUD`, `USER_MGMT_CLOUD`, `USER_PROVISIONING_CLOUD` |
+
+### Cloud or Server/Data Center
+
+Jira and Confluence each have a Cloud client (REST v3) and a Server/Data Center
+client (REST v2). `ATLASSIAN_JIRA_DEPLOYMENT` and `ATLASSIAN_CONFLUENCE_DEPLOYMENT`
+(`cloud` or `server`, default `cloud`) choose the client. Each tool reads the
+setting when it is called, and the tools served are that deployment's
+operations, typed from the client's signatures. The two APIs share few
+operations, so the tool list changes with the setting.
+
+Since 2.4.0 the tools are named `jira_<operation>` and `confluence_<operation>`.
+The earlier `jira_cloud_*` / `jira_server_*` (and Confluence) tools and the 20
+action-routed tools (`atlassian_jira_*`, `atlassian_confluence_*`,
+`atlassian_atlassian_*`) no longer exist; each former action is its own tool
+(`action="jira_cloud_add_comment"` became `jira_add_comment`). The Cloud-only
+suites and the two ingest tools keep their names.
+
+### Authentication order
+
+The first mode that applies is used.
+
+| Priority | Mode | Settings | Notes |
+|---|---|---|---|
+| 1 | OIDC delegation (RFC 8693 token exchange) | `ENABLE_DELEGATION`, `OIDC_TOKEN_URL`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET_REF`, `AUDIENCE`, `DELEGATED_SCOPES` | The caller's token is exchanged for an Atlassian bearer token. `AUDIENCE` defaults to the resolved site URL and `DELEGATED_SCOPES` to `read:jira-work write:jira-work`. If the exchange fails, the next mode is tried. |
+| 2 | 3-legged OAuth | `ATLASSIAN_OAUTH_TOKEN` | Bearer token from the 3LO consent flow. |
+| 3 | Bearer token or personal access token | `ATLASSIAN_<SUITE>_BEARER_TOKEN`, else `ATLASSIAN_BEARER_TOKEN` | Sent as `Authorization: Bearer <token>`; intended for Server/Data Center personal access tokens. |
+| 4 | Basic authentication | `ATLASSIAN_AGENT_USER` and `ATLASSIAN_AGENT_TOKEN` (or the suite's `_USER` / `_TOKEN`) | Email plus API token; the fallback. |
+
+A suite is denied before any credential is resolved when the caller's identity
+is not entitled to it.
 
 ## Runtime values and secrets
 
