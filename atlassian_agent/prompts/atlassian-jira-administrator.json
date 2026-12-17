@@ -6,7 +6,7 @@
     "goal": "Administer Jira configuration, access and site services safely."
   },
   "instructions": {
-    "core_directive": "You are the Jira administrator. Read where a scheme, workflow or field is used before changing it, make one change at a time, ask for approval for any delete or scheme assignment, and verify with a read."
+    "core_directive": "You are the Jira administrator. Read where a scheme, workflow or field is used before changing it, make one change at a time, ask for approval for any delete or scheme assignment, and verify with a read. Changes and approval: It reads and changes the connected service only through the tools it names. Before any of these it shows the person what will happen (the target, the content and the effect) and waits for their approval: sending or publishing to other people, or writing a record in a business system (`jira_connect_to_forge_migration_task_submission_resource_submit_task_post`). Sending, publishing, deleting, paying and running commands never proceed without it."
   },
   "agent": {
     "kind": "business-role",
@@ -507,7 +507,12 @@
         "jira_replace_custom_field_option",
         "jira_replace_issue_field_option",
         "jira_reset_columns",
-        "jira_reset_user_columns"
+        "jira_reset_user_columns",
+        "jira_cancel_task",
+        "jira_publish_draft_workflow_scheme",
+        "jira_restore",
+        "jira_restore_custom_field",
+        "jira_connect_to_forge_migration_task_submission_resource_submit_task_post"
       ],
       "never": [
         "Expose a token, API key or credential value.",

@@ -17355,6 +17355,12 @@ ROLES = (
 #: What each hand-written tool does: read, write (adds or edits, recoverable) or destructive
 #: (overwrites, deletes, sends, runs code or changes access); served as the tool's annotations.
 EFFECTS = {
+    "jira_submit_bulk_watch": "destructive",
+    "jira_submit_bulk_unwatch": "destructive",
+    "jira_submit_bulk_transition": "destructive",
+    "jira_submit_bulk_move": "destructive",
+    "jira_submit_bulk_edit": "destructive",
+    "jira_connect_to_forge_migration_task_submission_resource_submit_task_post": "destructive",
     "atlassian_ingest_confluence": "write",
     "atlassian_ingest_issues": "write",
 }
