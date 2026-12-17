@@ -1,625 +1,103 @@
-# Atlassian Agent
-## CLI or API | MCP | Agent
+# Atlassian Jira and Confluence
 
-![PyPI - Version](https://img.shields.io/pypi/v/atlassian-agent)
-![MCP Server](https://badge.mcpx.dev?type=server 'MCP Server')
-![PyPI - Downloads](https://img.shields.io/pypi/dd/atlassian-agent)
-![GitHub Repo stars](https://img.shields.io/github/stars/Knuckles-Team/atlassian-agent)
-![GitHub forks](https://img.shields.io/github/forks/Knuckles-Team/atlassian-agent)
-![GitHub contributors](https://img.shields.io/github/contributors/Knuckles-Team/atlassian-agent)
-![PyPI - License](https://img.shields.io/pypi/l/atlassian-agent)
-![GitHub](https://img.shields.io/github/license/Knuckles-Team/atlassian-agent)
-![GitHub last commit (by committer)](https://img.shields.io/github/last-commit/Knuckles-Team/atlassian-agent)
-![GitHub pull requests](https://img.shields.io/github/issues-pr/Knuckles-Team/atlassian-agent)
-![GitHub closed pull requests](https://img.shields.io/github/issues-pr-closed/Knuckles-Team/atlassian-agent)
-![GitHub issues](https://img.shields.io/github/issues/Knuckles-Team/atlassian-agent)
-![GitHub top language](https://img.shields.io/github/languages/top/Knuckles-Team/atlassian-agent)
-![GitHub language count](https://img.shields.io/github/languages/count/Knuckles-Team/atlassian-agent)
-![GitHub repo size](https://img.shields.io/github/repo-size/Knuckles-Team/atlassian-agent)
-![GitHub repo file count (file type)](https://img.shields.io/github/directory-file-count/Knuckles-Team/atlassian-agent)
-![PyPI - Wheel](https://img.shields.io/pypi/wheel/atlassian-agent)
-![PyPI - Implementation](https://img.shields.io/pypi/implementation/atlassian-agent)
+[Pages](https://knuckles-team.github.io/atlassian-agent/) | [Canopy](https://knuckles-team.github.io/architecture/#repo=atlassian-agent) | [Organization](https://knuckles-team.github.io/)
 
-> **Documentation** — Installation, deployment, and usage across the API, CLI, MCP,
-> and A2A agent interfaces are maintained in the
-> [official documentation](https://knuckles-team.github.io/atlassian-agent/).
+[![PyPI](https://img.shields.io/pypi/v/atlassian-agent)](https://pypi.org/project/atlassian-agent/) [![License](https://img.shields.io/pypi/l/atlassian-agent)](LICENSE) [![CI](https://github.com/Knuckles-Team/atlassian-agent/actions/workflows/connector.yml/badge.svg)](https://github.com/Knuckles-Team/atlassian-agent/actions/workflows/connector.yml)
 
----
+Work with Jira issues and projects, Confluence pages and spaces, and your Atlassian organisation's users and policies.
 
-## Overview
+## What you can ask
 
-**Atlassian Agent** is a production-grade Agent and Model Context Protocol (MCP) server designed to interface directly with Complete AI agent for Jira and Confluence management..
+- Which open bugs assigned to me are past their due date, and what is the latest comment on each?
+- Create a Confluence page called 'Release notes' in the Engineering space and link it from issue PROJ-123.
+- Who are the members of the 'platform-admins' group in our Atlassian organisation?
 
----
+## Use it through Arbora
 
-## Key Features
+```bash
+arbora plugin install --harness <harness>
+```
 
-- **Consolidated Action-Routed MCP Tools:** Minimizes token overhead and eliminates tool bloat in LLM contexts by grouping methods into optimized, togglable tool modules.
-- **Enterprise-Grade Security:** Complete support for Eunomia policies, OIDC token delegation, and granular execution context tracking.
-- **Integrated Graph Agent:** Built-in Pydantic AI agent supporting the Agent Control Protocol (ACP) and standard Web interfaces (AG-UI).
-- **Native Telemetry & Tracing:** Out-of-the-box OpenTelemetry exports and native Langfuse tracing.
+`<harness>` is one of `claude-code`, `opencode`, `codex`, `grok`. Then ask your harness to find the tools: `find(intent="Atlassian Jira and Confluence tools")`. Arbora serves this connector as the fleet server `atlassian-agent`.
 
----
+If `find` does not list the tools, the connector is not enabled in your Arbora yet. Ask the operator of your Arbora to enable `atlassian-agent`, or start it yourself as below.
 
-## CLI or API
+Without Arbora, install the package and start the server yourself:
 
-This agent wraps the Complete AI agent for Jira and Confluence management. API. The operator can interact with it programmatically or via its integrated execution entrypoints.
+```bash
+pip install atlassian-agent
+ATLASSIAN_AGENT_URL=https://yourcompany.atlassian.net atlassian-agent --transport stdio
+```
 
-Detailed instructions on how to use the underlying API wrappers, extended schema bindings, and developer SDK references are maintained in [docs/index.md](docs/index.md).
+## Example
 
----
+Returns the Jira projects you can see; nothing is changed.
 
-## MCP
+```python
+act(
+    op="fleet.call",
+    params={
+        "server": "atlassian-agent",
+        "tool": "jira_get_all_projects",
+        "arguments": {},
+    },
+)
+```
 
-This server use dynamic Action-Routed tools to optimize token overhead and maximize IDE compatibility.
+## Tools by purpose
 
-### Available MCP Tools
+1024 tools; 487 only read and change nothing. The last column names every tool that changes or removes data.
 
-One typed tool per Atlassian API operation (scion-sdk 0.3.6+):
-
-| Suite | Tool names | Count |
+| Purpose | What you can do | Tools that change or remove data |
 |---|---|---|
-| Jira | `jira_<operation>` | 621 (Cloud) or 435 (Server/DC) |
-| Confluence | `confluence_<operation>` | 214 (Cloud) or 154 (Server/DC) |
-| Admin, API access, Control, DLP, Organizations, User management, User provisioning (Cloud) | `admin_cloud_*`, `api_access_cloud_*`, `control_cloud_*`, `dlp_cloud_*`, `org_cloud_*`, `user_mgmt_cloud_*`, `user_provisioning_cloud_*` | 187 |
-| Knowledge-graph ingest | `atlassian_ingest_issues`, `atlassian_ingest_confluence` | 2 |
+| Issues | Create, read, edit, assign, move, link, transition, archive and delete Jira issues, with their changelogs and related links. | `jira_archive_issues`, `jira_archive_issues_async`, `jira_assign_issue`, `jira_create_associations`, `jira_create_issue`, `jira_create_issue_link_type`, `jira_create_issues`, `jira_create_or_update_remote_issue_link`, `jira_create_related_work`, `jira_delete_issue`, `jira_delete_issue_link`, `jira_delete_issue_link_type`, `jira_delete_issue_property`, `jira_delete_related_work`, `jira_delete_remote_issue_link_by_global_id`, `jira_delete_remote_issue_link_by_id`, `jira_do_transition`, `jira_edit_issue`, `jira_export_archived_issues`, `jira_get_change_logs_by_ids`, `jira_link_issues`, `jira_notify`, `jira_remove_associations`, `jira_set_issue_property`, `jira_unarchive_issues`, `jira_update_issue_link_type`, `jira_update_related_work`, `jira_update_remote_issue_link` |
+| Search (JQL) | Search issues with JQL, count matches, check and clean up queries and evaluate Jira expressions. | `jira_analyse_expression`, `jira_count_issues`, `jira_evaluate_jira_expression`, `jira_evaluate_jsis_jira_expression`, `jira_get_auto_complete_post`, `jira_match_issues`, `jira_migrate_queries`, `jira_parse_jql_queries`, `jira_sanitise_jql_queries`, `jira_search_and_reconsile_issues_using_jql_post`, `jira_search_for_issues_using_jql_post` |
+| Bulk issue changes | Fetch many issues at once and edit, move, delete, watch or transition them as background jobs, and set issue properties in bulk. | `jira_bulk_delete_issue_property`, `jira_bulk_fetch_issues`, `jira_bulk_set_issue_properties_by_issue`, `jira_bulk_set_issue_property`, `jira_bulk_set_issues_properties_list`, `jira_get_bulk_changelogs`, `jira_get_bulk_permissions`, `jira_submit_bulk_delete`, `jira_submit_bulk_edit`, `jira_submit_bulk_move`, `jira_submit_bulk_transition`, `jira_submit_bulk_unwatch`, `jira_submit_bulk_watch` |
+| Comments, attachments and worklogs | Read and write comments, attachments, watchers, votes and logged time on issues. | `jira_add_attachment`, `jira_add_comment`, `jira_add_vote`, `jira_add_watcher`, `jira_add_worklog`, `jira_bulk_delete_worklogs`, `jira_bulk_move_worklogs`, `jira_delete_comment`, `jira_delete_comment_property`, `jira_delete_worklog`, `jira_delete_worklog_property`, `jira_get_comments_by_ids`, `jira_get_is_watching_issue_bulk`, `jira_get_worklogs_by_issue_id_and_worklog_id`, `jira_get_worklogs_for_ids`, `jira_remove_attachment`, `jira_remove_vote`, `jira_remove_watcher`, `jira_set_comment_property`, `jira_set_worklog_property`, `jira_update_comment`, `jira_update_worklog` |
+| Projects, components and versions | Create, update, archive and delete projects, their components and versions, and read project features and types. | `jira_archive_project`, `jira_assign_scheme_to_project`, `jira_associate_schemes_to_projects`, `jira_bulk_pin_unpin_projects_async`, `jira_create_component`, `jira_create_project`, `jira_create_project_avatar`, `jira_create_project_category`, `jira_create_version`, `jira_delete_and_replace_version`, `jira_delete_component`, `jira_delete_project`, `jira_delete_project_asynchronously`, `jira_delete_project_avatar`, `jira_delete_project_property`, `jira_delete_version`, `jira_get_permitted_projects`, `jira_merge_versions`, `jira_move_version`, `jira_remove_default_project_classification`, `jira_remove_project_category`, `jira_set_project_property`, `jira_toggle_feature_for_project`, `jira_update_component`, `jira_update_default_project_classification`, `jira_update_project`, `jira_update_project_avatar`, `jira_update_project_category`, `jira_update_project_email`, `jira_update_version` |
+| Workflows | Read, create, change, validate and publish workflows and workflow schemes, and see where they are used. | `jira_create_workflow`, `jira_create_workflow_scheme`, `jira_create_workflow_scheme_draft_from_parent`, `jira_create_workflow_transition_property`, `jira_create_workflows`, `jira_delete_default_workflow`, `jira_delete_draft_default_workflow`, `jira_delete_draft_workflow_mapping`, `jira_delete_inactive_workflow`, `jira_delete_workflow_mapping`, `jira_delete_workflow_scheme`, `jira_delete_workflow_scheme_draft`, `jira_delete_workflow_scheme_draft_issue_type`, `jira_delete_workflow_scheme_issue_type`, `jira_delete_workflow_transition_property`, `jira_delete_workflow_transition_rule_configurations`, `jira_get_required_workflow_scheme_mappings`, `jira_list_workflow_history`, `jira_migration_resource_workflow_rule_search_post`, `jira_publish_draft_workflow_scheme`, `jira_read_workflow_from_history`, `jira_read_workflow_previews`, `jira_read_workflow_schemes`, `jira_read_workflows`, `jira_set_workflow_scheme_draft_issue_type`, `jira_set_workflow_scheme_issue_type`, `jira_switch_workflow_scheme_for_project`, `jira_update_default_workflow`, `jira_update_draft_default_workflow`, `jira_update_draft_workflow_mapping`, `jira_update_workflow_mapping`, `jira_update_workflow_scheme`, `jira_update_workflow_scheme_draft`, `jira_update_workflow_transition_property`, `jira_update_workflow_transition_rule_configurations`, `jira_update_workflows`, `jira_validate_create_workflows`, `jira_validate_update_workflows` |
+| Fields | Manage custom fields, their contexts and options, field configurations, screens and screen schemes. | `jira_add_field_to_default_screen`, `jira_add_issue_types_to_context`, `jira_add_screen_tab`, `jira_add_screen_tab_field`, `jira_app_issue_field_value_update_resource_update_issue_fields_put`, `jira_append_mappings_for_issue_type_screen_scheme`, `jira_assign_field_configuration_scheme_to_project`, `jira_assign_issue_type_screen_scheme_to_project`, `jira_assign_projects_to_custom_field_context`, `jira_associate_projects_to_field_association_schemes`, `jira_clone_field_association_scheme`, `jira_create_custom_field`, `jira_create_custom_field_context`, `jira_create_custom_field_option`, `jira_create_field_association_scheme`, `jira_create_field_configuration`, `jira_create_field_configuration_scheme`, `jira_create_issue_field_option`, `jira_create_issue_type_screen_scheme`, `jira_create_project_with_custom_template`, `jira_create_screen`, `jira_create_screen_scheme`, `jira_delete_custom_field`, `jira_delete_custom_field_context`, `jira_delete_custom_field_option`, `jira_delete_field_association_scheme`, `jira_delete_field_configuration`, `jira_delete_field_configuration_scheme`, `jira_delete_issue_field_option`, `jira_delete_issue_type_screen_scheme`, `jira_delete_screen`, `jira_delete_screen_scheme`, `jira_delete_screen_tab`, `jira_get_custom_field_contexts_for_projects_and_issue_types`, `jira_get_custom_fields_configurations`, `jira_move_screen_tab`, `jira_move_screen_tab_field`, `jira_remove_custom_field_context_from_projects`, `jira_remove_field_association_scheme_item_parameters`, `jira_remove_fields_associated_with_schemes`, `jira_remove_issue_types_from_context`, `jira_remove_issue_types_from_global_field_configuration_scheme`, `jira_remove_mappings_from_issue_type_screen_scheme`, `jira_remove_screen_tab_field`, `jira_rename_screen_tab`, `jira_reorder_custom_field_options`, `jira_replace_custom_field_option`, `jira_replace_issue_field_option`, `jira_restore_custom_field`, `jira_set_field_configuration_scheme_mapping`, `jira_trash_custom_field`, `jira_update_custom_field`, `jira_update_custom_field_configuration`, `jira_update_custom_field_context`, `jira_update_custom_field_option`, `jira_update_custom_field_value`, `jira_update_default_screen_scheme`, `jira_update_field_association_scheme`, `jira_update_field_association_scheme_item_parameters`, `jira_update_field_configuration`, `jira_update_field_configuration_items`, `jira_update_field_configuration_scheme`, `jira_update_fields_associated_with_schemes`, `jira_update_issue_field_option`, `jira_update_issue_type_screen_scheme`, `jira_update_multiple_custom_field_values`, `jira_update_screen`, `jira_update_screen_scheme` |
+| Issue types, priorities and statuses | Manage issue types and their schemes, priorities, resolutions and statuses. | `jira_add_issue_types_to_issue_type_scheme`, `jira_assign_issue_type_scheme_to_project`, `jira_create_issue_type`, `jira_create_issue_type_avatar`, `jira_create_issue_type_scheme`, `jira_create_priority`, `jira_create_priority_scheme`, `jira_create_resolution`, `jira_create_statuses`, `jira_delete_issue_type`, `jira_delete_issue_type_property`, `jira_delete_issue_type_scheme`, `jira_delete_priority`, `jira_delete_priority_scheme`, `jira_delete_resolution`, `jira_delete_statuses_by_id`, `jira_move_priorities`, `jira_move_resolutions`, `jira_remove_issue_type_from_issue_type_scheme`, `jira_reorder_issue_types_in_issue_type_scheme`, `jira_set_default_priority`, `jira_set_default_resolution`, `jira_set_issue_type_property`, `jira_suggested_priorities_for_mappings`, `jira_update_issue_type`, `jira_update_issue_type_scheme`, `jira_update_priority`, `jira_update_priority_scheme`, `jira_update_resolution`, `jira_update_statuses` |
+| Dashboards and filters | Create and share dashboards, gadgets and saved filters, and set column layouts. | `jira_add_gadget`, `jira_add_share_permission`, `jira_bulk_edit_dashboards`, `jira_change_filter_owner`, `jira_copy_dashboard`, `jira_create_dashboard`, `jira_create_filter`, `jira_delete_dashboard`, `jira_delete_dashboard_item_property`, `jira_delete_favourite_for_filter`, `jira_delete_filter`, `jira_delete_share_permission`, `jira_remove_gadget`, `jira_reset_columns`, `jira_reset_user_columns`, `jira_set_columns`, `jira_set_dashboard_item_property`, `jira_set_default_share_scope`, `jira_set_favourite_for_filter`, `jira_set_issue_navigator_default_columns`, `jira_set_shared_time_tracking_configuration`, `jira_set_user_columns`, `jira_update_dashboard`, `jira_update_filter`, `jira_update_gadget` |
+| Plans and teams | Manage Advanced Roadmaps plans and the teams that work in them. | `jira_add_atlassian_team`, `jira_archive_plan`, `jira_create_plan`, `jira_create_plan_only_team`, `jira_delete_plan_only_team`, `jira_duplicate_plan`, `jira_remove_atlassian_team`, `jira_trash_plan`, `jira_update_atlassian_team`, `jira_update_plan`, `jira_update_plan_only_team` |
+| Users and groups | Find and manage Jira users and groups, their properties and group membership. | `jira_add_actor_users`, `jira_add_user_to_group`, `jira_create_group`, `jira_create_user`, `jira_delete_user_property`, `jira_remove_group`, `jira_remove_user`, `jira_remove_user_from_group`, `jira_set_user_property` |
+| Roles, permissions and security | Manage project roles, permission schemes, notification schemes and issue security levels. | `jira_add_notifications`, `jira_add_project_role_actors_to_role`, `jira_add_security_level`, `jira_add_security_level_members`, `jira_assign_permission_scheme`, `jira_create_issue_security_scheme`, `jira_create_notification_scheme`, `jira_create_permission_grant`, `jira_create_permission_scheme`, `jira_create_project_role`, `jira_delete_actor`, `jira_delete_notification_scheme`, `jira_delete_permission_scheme`, `jira_delete_permission_scheme_entity`, `jira_delete_project_role`, `jira_delete_project_role_actors_from_role`, `jira_delete_security_scheme`, `jira_fully_update_project_role`, `jira_partial_update_project_role`, `jira_remove_level`, `jira_remove_member_from_security_level`, `jira_remove_notification_from_notification_scheme`, `jira_set_actors`, `jira_set_default_levels`, `jira_update_issue_security_scheme`, `jira_update_notification_scheme`, `jira_update_permission_scheme`, `jira_update_security_level` |
+| Administration, apps and webhooks | Read and change instance settings, licence, audit records, avatars, app data, webhooks, UI modifications and background tasks. | `jira_addon_properties_resource_delete_addon_property_delete`, `jira_addon_properties_resource_put_addon_property_put`, `jira_cancel_task`, `jira_connect_to_forge_migration_task_submission_resource_submit_task_post`, `jira_create_ui_modification`, `jira_delete_avatar`, `jira_delete_forge_app_property`, `jira_delete_ui_modification`, `jira_delete_webhook_by_id`, `jira_dynamic_modules_resource_register_modules_post`, `jira_dynamic_modules_resource_remove_modules_delete`, `jira_edit_template`, `jira_get_precomputations_by_id`, `jira_migration_resource_update_entity_properties_value_put`, `jira_put_forge_app_property`, `jira_redact`, `jira_refresh_webhooks`, `jira_register_dynamic_webhooks`, `jira_remove_preference`, `jira_remove_template`, `jira_restore`, `jira_save_template`, `jira_select_time_tracking_implementation`, `jira_set_application_property`, `jira_set_banner`, `jira_set_default_values`, `jira_set_locale`, `jira_set_preference`, `jira_store_avatar`, `jira_update_precomputations`, `jira_update_schemes`, `jira_update_ui_modification` |
+| Confluence pages | Read, create, update and delete Confluence pages and blog posts, and read their children. | `confluence_convert_content_ids_to_content_types`, `confluence_create_blog_post`, `confluence_create_blogpost_property`, `confluence_create_page`, `confluence_create_page_property`, `confluence_delete_blog_post`, `confluence_delete_blogpost_property_by_id`, `confluence_delete_page`, `confluence_delete_page_property_by_id`, `confluence_post_blog_post_classification_level`, `confluence_post_page_classification_level`, `confluence_post_redact_blog`, `confluence_post_redact_page`, `confluence_put_blog_post_classification_level`, `confluence_put_page_classification_level`, `confluence_update_blog_post`, `confluence_update_blogpost_property_by_id`, `confluence_update_page`, `confluence_update_page_property_by_id`, `confluence_update_page_title` |
+| Confluence comments | Read and write footer and inline comments on pages and blog posts. | `confluence_create_comment_property`, `confluence_create_footer_comment`, `confluence_create_inline_comment`, `confluence_delete_comment_property_by_id`, `confluence_delete_footer_comment`, `confluence_delete_inline_comment`, `confluence_update_comment_property_by_id`, `confluence_update_footer_comment`, `confluence_update_inline_comment` |
+| Confluence attachments | Read, upload, update and delete files attached to Confluence content. | `confluence_create_attachment_property`, `confluence_delete_attachment`, `confluence_delete_attachment_property_by_id`, `confluence_update_attachment_property_by_id` |
+| Confluence spaces | Create, read, update and delete spaces, with their permissions and settings. | `confluence_create_space`, `confluence_create_space_property`, `confluence_create_space_role`, `confluence_delete_space_default_classification_level`, `confluence_delete_space_property_by_id`, `confluence_delete_space_role`, `confluence_put_space_default_classification_level`, `confluence_set_space_role_assignments`, `confluence_update_space_property_by_id`, `confluence_update_space_role` |
+| Confluence whiteboards, databases and folders | Manage whiteboards, databases, folders, smart links, calendars and custom content. | `confluence_add_calendar_event`, `confluence_create_custom_content`, `confluence_create_custom_content_property`, `confluence_create_database`, `confluence_create_database_property`, `confluence_create_folder`, `confluence_create_folder_property`, `confluence_create_smart_link`, `confluence_create_smart_link_property`, `confluence_create_whiteboard`, `confluence_create_whiteboard_property`, `confluence_delete_custom_content`, `confluence_delete_custom_content_property_by_id`, `confluence_delete_database`, `confluence_delete_database_property_by_id`, `confluence_delete_folder`, `confluence_delete_folder_property_by_id`, `confluence_delete_smart_link`, `confluence_delete_smart_link_property_by_id`, `confluence_delete_whiteboard`, `confluence_delete_whiteboard_property_by_id`, `confluence_post_database_classification_level`, `confluence_post_whiteboard_classification_level`, `confluence_put_database_classification_level`, `confluence_put_whiteboard_classification_level`, `confluence_update_custom_content`, `confluence_update_custom_content_property_by_id`, `confluence_update_database_property_by_id`, `confluence_update_folder_property_by_id`, `confluence_update_smart_link_property_by_id`, `confluence_update_whiteboard_property_by_id` |
+| Confluence labels, tasks and admin | Read labels and tasks, update tasks, and handle admin keys, classification levels and invitations. | `confluence_check_access_by_email`, `confluence_create_bulk_user_lookup`, `confluence_delete_forge_app_property`, `confluence_disable_admin_key`, `confluence_enable_admin_key`, `confluence_invite_by_email`, `confluence_put_forge_app_property`, `confluence_update_task` |
+| Organisation directory | Manage the people, groups, roles, domains and audit events of your Atlassian organisation. | `admin_cloud_assign_role`, `admin_cloud_assign_role_to_group`, `admin_cloud_delete_v1_orgs_org_id_directory_groups_group_id`, `admin_cloud_delete_v1_orgs_org_id_directory_groups_group_id_memberships_account_id`, `admin_cloud_delete_v1_orgs_org_id_directory_users_account_id`, `admin_cloud_delete_v2_orgs_org_id_directories_directory_id_groups_group_id`, `admin_cloud_delete_v2_orgs_org_id_directories_directory_id_groups_group_id_memberships_account_id`, `admin_cloud_delete_v2_orgs_org_id_directories_directory_id_users_account_id`, `admin_cloud_post_v1_orgs_org_id_directory_groups`, `admin_cloud_post_v1_orgs_org_id_directory_groups_group_id_memberships`, `admin_cloud_post_v1_orgs_org_id_directory_users_account_id_restore_access`, `admin_cloud_post_v1_orgs_org_id_directory_users_account_id_suspend_access`, `admin_cloud_post_v1_orgs_org_id_users_invite`, `admin_cloud_post_v1_orgs_org_id_users_user_id_role_assignments_assign`, `admin_cloud_post_v1_orgs_org_id_users_user_id_role_assignments_revoke`, `admin_cloud_post_v2_orgs_org_id_directories_directory_id_groups`, `admin_cloud_post_v2_orgs_org_id_directories_directory_id_groups_group_id_memberships`, `admin_cloud_post_v2_orgs_org_id_directories_directory_id_groups_group_id_role_assignments_assign`, `admin_cloud_post_v2_orgs_org_id_directories_directory_id_groups_group_id_role_assignments_revoke`, `admin_cloud_post_v2_orgs_org_id_directories_directory_id_users_account_id_restore`, `admin_cloud_post_v2_orgs_org_id_directories_directory_id_users_account_id_suspend`, `admin_cloud_post_v2_orgs_org_id_users_invite`, `admin_cloud_query_workspaces_v2`, `admin_cloud_revoke_role`, `admin_cloud_revoke_role_to_group`, `admin_cloud_search_groups`, `admin_cloud_search_users`, `org_cloud_assign_role`, `org_cloud_assign_role_to_group`, `org_cloud_delete_v1_orgs_org_id_directory_groups_group_id`, `org_cloud_delete_v1_orgs_org_id_directory_groups_group_id_memberships_account_id`, `org_cloud_delete_v1_orgs_org_id_directory_users_account_id`, `org_cloud_delete_v2_orgs_org_id_directories_directory_id_groups_group_id`, `org_cloud_delete_v2_orgs_org_id_directories_directory_id_groups_group_id_memberships_account_id`, `org_cloud_delete_v2_orgs_org_id_directories_directory_id_users_account_id`, `org_cloud_post_v1_orgs_org_id_directory_groups`, `org_cloud_post_v1_orgs_org_id_directory_groups_group_id_memberships`, `org_cloud_post_v1_orgs_org_id_directory_users_account_id_restore_access`, `org_cloud_post_v1_orgs_org_id_directory_users_account_id_suspend_access`, `org_cloud_post_v1_orgs_org_id_users_invite`, `org_cloud_post_v1_orgs_org_id_users_user_id_role_assignments_assign`, `org_cloud_post_v1_orgs_org_id_users_user_id_role_assignments_revoke`, `org_cloud_post_v2_orgs_org_id_directories_directory_id_groups`, `org_cloud_post_v2_orgs_org_id_directories_directory_id_groups_group_id_memberships`, `org_cloud_post_v2_orgs_org_id_directories_directory_id_groups_group_id_role_assignments_assign`, `org_cloud_post_v2_orgs_org_id_directories_directory_id_groups_group_id_role_assignments_revoke`, `org_cloud_post_v2_orgs_org_id_directories_directory_id_users_account_id_restore`, `org_cloud_post_v2_orgs_org_id_directories_directory_id_users_account_id_suspend`, `org_cloud_post_v2_orgs_org_id_users_invite`, `org_cloud_query_workspaces_v2`, `org_cloud_revoke_role`, `org_cloud_revoke_role_to_group`, `org_cloud_search_groups`, `org_cloud_search_users` |
+| Access policies | Create, update, validate and delete the policies that control who can reach which resources. | `admin_cloud_add_resource_to_policy`, `admin_cloud_create_policy`, `admin_cloud_delete_policy`, `admin_cloud_delete_policy_resource`, `admin_cloud_update_policy`, `admin_cloud_update_policy_resource`, `control_cloud_ap_is_add_users_to_policy`, `control_cloud_ap_is_attach_detach_resources_v2`, `control_cloud_ap_is_bulk_fetch_auth_policy`, `control_cloud_ap_is_create_policy`, `control_cloud_ap_is_create_policy_v2`, `control_cloud_ap_is_create_resource`, `control_cloud_ap_is_delete_policy`, `control_cloud_ap_is_delete_resource`, `control_cloud_ap_is_delete_resources`, `control_cloud_ap_is_delete_resources_v2`, `control_cloud_ap_is_publish_draft_policies`, `control_cloud_ap_is_update_policy`, `control_cloud_ap_is_update_policy_v2`, `control_cloud_ap_is_update_resource`, `org_cloud_add_resource_to_policy`, `org_cloud_create_policy`, `org_cloud_delete_policy`, `org_cloud_delete_policy_resource`, `org_cloud_update_policy`, `org_cloud_update_policy_resource` |
+| API keys and tokens | List, count and revoke organisation API keys and tokens. | `api_access_cloud_bulk_revoke_api_tokens`, `api_access_cloud_count_service_account_api_tokens`, `api_access_cloud_revoke_api_key`, `api_access_cloud_revoke_api_tokens` |
+| Managed accounts and provisioning | Manage account profiles and lifecycle, and provision users and groups through SCIM. | `user_mgmt_cloud_delete_users_account_id_manage_api_tokens_token_id`, `user_mgmt_cloud_patch_users_account_id_manage_profile`, `user_mgmt_cloud_post_users_account_id_manage_lifecycle_cancel_delete`, `user_mgmt_cloud_post_users_account_id_manage_lifecycle_delete`, `user_mgmt_cloud_post_users_account_id_manage_lifecycle_disable`, `user_mgmt_cloud_post_users_account_id_manage_lifecycle_enable`, `user_mgmt_cloud_put_users_account_id_manage_email`, `user_provisioning_cloud_create_a_group_in_active_directory`, `user_provisioning_cloud_create_a_user_in_an_active_directory`, `user_provisioning_cloud_delete_a_group`, `user_provisioning_cloud_delete_a_user_from_an_active_directory`, `user_provisioning_cloud_delete_admin_user_provisioning_v1_org_org_id_user_aaid_only_delete_user_in_db`, `user_provisioning_cloud_get_scim_links_by_email`, `user_provisioning_cloud_patch`, `user_provisioning_cloud_patch_user_information_in_an_active_directory`, `user_provisioning_cloud_put`, `user_provisioning_cloud_unlink_scim_user`, `user_provisioning_cloud_update_user_information_in_an_active_directory` |
+| Data classification | Create, edit, publish, reorder and archive data classification levels. | `dlp_cloud_archive_level`, `dlp_cloud_create_level`, `dlp_cloud_edit_level`, `dlp_cloud_publish_level`, `dlp_cloud_reorder`, `dlp_cloud_restore_level` |
+| Knowledge graph | Load Jira issues and Confluence content into the knowledge graph. | `atlassian_ingest_confluence`, `atlassian_ingest_issues` |
 
-Jira and Confluence have a Cloud client (REST v3) and a Server/Data Center client
-(REST v2). `ATLASSIAN_JIRA_DEPLOYMENT` and `ATLASSIAN_CONFLUENCE_DEPLOYMENT`
-(`cloud` or `server`, default `cloud`) choose the client. Each tool reads the
-setting when it is called, and the tool list is the configured deployment's
-operations, typed from that client's signatures. The two APIs share few
-operations, so the list changes with the setting.
+## Settings
 
-#### Tool names before v2.4.0
+| Setting | Required | What it does |
+|---|---|---|
+| `ATLASSIAN_AGENT_URL` | yes | Address of your Atlassian site. |
+| `ATLASSIAN_AGENT_USER` | no | Account email, used together with the token for basic sign-in. |
+| `ATLASSIAN_AGENT_TOKEN` | no | Your Atlassian API token; set this with the account email, or use a bearer token instead. |
+| `ATLASSIAN_BEARER_TOKEN` | no | A bearer token, such as a personal access token for a self-hosted site, used instead of the email and API token. |
+| `ATLASSIAN_JIRA_DEPLOYMENT` | no | Whether Jira is cloud or self-hosted, when it cannot be told from the address. |
+| `ATLASSIAN_CONFLUENCE_DEPLOYMENT` | no | Whether Confluence is cloud or self-hosted, when it cannot be told from the address. |
 
-Up to v2.3.x the Jira and Confluence operations were served twice, once per
-deployment, and 20 action-routed tools (`atlassian_jira_<group>`,
-`atlassian_confluence_<group>` with a `deployment` argument, and
-`atlassian_atlassian_<suite>`) dispatched by action. Since v2.4.0:
+Transport, port, TLS profile and telemetry settings that every connector shares come from the SDK (`SCION_*` and `MCP_*`; see the scion-sdk documentation). Secrets are never written to logs.
 
-- `jira_cloud_<operation>` and `jira_server_<operation>` -> `jira_<operation>`
-  (served when that deployment is configured).
-- `confluence_cloud_<operation>` and `confluence_server_<operation>` ->
-  `confluence_<operation>`.
-- The 20 action-routed tools are removed: each of their actions is the
-  per-operation tool above (`action="jira_cloud_add_comment"` -> `jira_add_comment`).
-- The Cloud-only suites and the two ingest tools keep their names. The ingest
-  tools no longer take a `deployment` argument; they follow the same settings.
-
-### Dynamic Tool Selection & Visibility
-
-This MCP server supports dynamic toolset selection and visibility filtering at runtime. This allows the operator to restrict the set of exposed tools to prevent blowing up the LLM's context window.
-
-The operator can configure tool filtering via multiple input channels:
-
-- **CLI Arguments:** Pass `--tools` or `--toolsets` (or their disabled counterparts `--disabled-tools` and `--disabled-toolsets`) during startup.
-- **Environment Variables:** Define standard environment variables:
-  - `MCP_ENABLED_TOOLS` / `MCP_DISABLED_TOOLS`
-  - `MCP_ENABLED_TAGS` / `MCP_DISABLED_TAGS`
-- **HTTP SSE Request Headers:** Pass custom headers during transport initialization:
-  - `x-mcp-enabled-tools` / `x-mcp-disabled-tools`
-  - `x-mcp-enabled-tags` / `x-mcp-disabled-tags`
-- **HTTP SSE Request Query Parameters:** Append query parameters directly to the operator's transport connection URL:
-  - `?tools=tool1,tool2`
-  - `?tags=tag1`
-
-When query strings or parameters are supplied, an LLM-free **Knowledge Graph resolution layer** (using `DynamicToolOrchestrator`) matches query intents against known tool tags, names, or descriptions, with safe fallback and automated 24-hour background cache refreshing.
-
----
-
-### MCP Configuration Examples
-
-<!-- MCP-CONFIG-EXAMPLES:START -->
-
-> **Install the connector-focused `[mcp]` extra.** Examples use `atlassian-agent[mcp]` to add
-> FastMCP / FastAPI through `scion-sdk[mcp]`; the required Meristem core
-> still carries `medulla[full]`. The `[agent-runtime]` extra additionally
-> enables model orchestration.
-
-#### stdio Transport (local IDEs — Cursor, Claude Desktop, VS Code)
-
-```json
-{
-  "mcpServers": {
-    "atlassian-mcp": {
-      "command": "uvx",
-      "args": [
-        "--from",
-        "atlassian-agent[mcp]",
-        "atlassian-mcp"
-      ],
-      "env": {
-        "MCP_TOOL_MODE": "intent",
-        "ATLASSIAN_AGENT_TOKEN": "your_token_here",
-        "ATLASSIAN_AGENT_URL": "http://localhost:8080",
-        "ATLASSIAN_AGENT_USER": "your-email@example.com",
-        "ATLASSIAN_BEARER_TOKEN": "your_personal_access_token",
-        "ATLASSIAN_OAUTH_TOKEN": "your_3lo_access_token",
-        "AUDIENCE": "https://your-instance.atlassian.net",
-        "DELEGATED_SCOPES": "read:jira-work write:jira-work",
-        "KGTOOL": "True"
-      }
-    }
-  }
-}
-```
-
-Runtime references require an alias-aware launcher such as Arbora. Other
-launchers must omit those entries and inject the resolved values through their
-own runtime secret boundary.
-
-#### Streamable-HTTP Transport (networked / production)
-
-```json
-{
-  "mcpServers": {
-    "atlassian-mcp": {
-      "command": "uvx",
-      "args": [
-        "--from",
-        "atlassian-agent[mcp]",
-        "atlassian-mcp",
-        "--transport",
-        "streamable-http",
-        "--port",
-        "8000"
-      ],
-      "env": {
-        "TRANSPORT": "streamable-http",
-        "HOST": "127.0.0.1",
-        "PORT": "8000",
-        "MCP_TOOL_MODE": "intent",
-        "ATLASSIAN_AGENT_TOKEN": "your_token_here",
-        "ATLASSIAN_AGENT_URL": "http://localhost:8080",
-        "ATLASSIAN_AGENT_USER": "your-email@example.com",
-        "ATLASSIAN_BEARER_TOKEN": "your_personal_access_token",
-        "ATLASSIAN_OAUTH_TOKEN": "your_3lo_access_token",
-        "AUDIENCE": "https://your-instance.atlassian.net",
-        "DELEGATED_SCOPES": "read:jira-work write:jira-work",
-        "KGTOOL": "True"
-      }
-    }
-  }
-}
-```
-
-Alternatively, connect to a pre-deployed Streamable-HTTP instance by `url`:
-
-```json
-{
-  "mcpServers": {
-    "atlassian-mcp": {
-      "url": "http://localhost:8000/atlassian-mcp/mcp"
-    }
-  }
-}
-```
-
-Run a reviewed container image as a least-privilege stdio child (no
-listener or published port):
+## Development
 
 ```bash
-docker run -i --rm \
-  --read-only \
-  --cap-drop=ALL \
-  --security-opt=no-new-privileges \
-  --pids-limit=256 \
-  --tmpfs /tmp:rw,noexec,nosuid,nodev,size=64m \
-  -e TRANSPORT=stdio \
-  -e MCP_TOOL_MODE=intent \
-  -e ATLASSIAN_AGENT_TOKEN=your_token_here \
-  -e ATLASSIAN_AGENT_URL=http://localhost:8080 \
-  -e ATLASSIAN_AGENT_USER=your-email@example.com \
-  -e ATLASSIAN_BEARER_TOKEN=your_personal_access_token \
-  -e ATLASSIAN_OAUTH_TOKEN=your_3lo_access_token \
-  -e AUDIENCE=https://your-instance.atlassian.net \
-  -e DELEGATED_SCOPES="read:jira-work write:jira-work" \
-  -e KGTOOL=True \
-  registry.example.invalid/atlassian-agent@sha256:<digest> atlassian-mcp
+scripts/bootstrap.sh
+uv run pytest
 ```
 
-For containerized network HTTP, supply an authenticated TLS ingress (or
-direct server TLS), exact `MCP_ALLOWED_HOSTS`, and an exact trusted-proxy
-CIDR policy through the operator-owned deployment profile. The generator
-does not emit an unauthenticated non-loopback listener.
+Architecture and the full environment-variable reference are in [`docs/`](docs/).
 
-_Auto-generated from the code-read env surface (`MCP_TOOL_MODE` + package vars) — do not edit._
-<!-- MCP-CONFIG-EXAMPLES:END -->
+## License
 
-<!-- BEGIN GENERATED: additional-deployment-options -->
-### Additional Deployment Options
-
-`atlassian-agent` can run as a local stdio process or container, or behind a remote
-network boundary. The
-[Deployment guide](https://knuckles-team.github.io/atlassian-agent/deployment/) carries
-the detailed transport contract.
-
-- **Local container** — launch a reviewed immutable image as a least-privilege
-  stdio child with no listener or published port.
-- **Remote URL** — connect through an operator-supplied authenticated HTTPS
-  ingress. Keep its URL, outbound identity references, trust profile, and exact
-  `MCP_ALLOWED_HOSTS` in `AgentConfig`.
-<!-- END GENERATED: additional-deployment-options -->
-
----
-
-## Agent
-
-This repository features a fully integrated Pydantic AI Graph Agent. It communicates over the **Agent Control Protocol (ACP)** and interacts smoothly with the **Agent Web UI (AG-UI)** and Terminal interface.
-
-### Running the Agent CLI
-To start the interactive command-line agent:
-
-```bash
-# Set credentials
-export ATLASSIAN_AGENT_URL="your_value"
-export ATLASSIAN_AGENT_USER="your_value"
-export ATLASSIAN_AGENT_TOKEN="your_value"
-export ATLASSIAN_TLS_PROFILE="private-pki"
-export DEBUG="your_value"
-export PYTHONUNBUFFERED="your_value"
-
-# Run the agent server
-atlassian-agent --provider openai --model-id gpt-4o
-```
-
-### Docker Compose Orchestration
-The following `docker/agent.compose.yml` configures the Agent, Web UI, and Terminal Interface together:
-
-```yaml
-version: '3.8'
-
-services:
-  atlassian-agent-mcp:
-    image: example/atlassian-agent:mcp
-    container_name: atlassian-agent-mcp
-    hostname: atlassian-agent-mcp
-    restart: always
-    env_file:
-      - ../.env
-    environment:
-      - PYTHONUNBUFFERED=1
-      - HOST=0.0.0.0
-      - PORT=8000
-      - TRANSPORT=streamable-http
-    ports:
-      - "8000:8000"
-    healthcheck:
-      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 10s
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
-
-  atlassian-agent-agent:
-    image: example/atlassian-agent@sha256:<digest>
-    container_name: atlassian-agent-agent
-    hostname: atlassian-agent-agent
-    restart: always
-    depends_on:
-      - atlassian-agent-mcp
-    env_file:
-      - ../.env
-    command: [ "atlassian-agent" ]
-    environment:
-      - PYTHONUNBUFFERED=1
-      - HOST=0.0.0.0
-      - PORT=9004
-      - MCP_URL=http://atlassian-agent-mcp:8000/mcp
-      - PROVIDER=${PROVIDER:-openai}
-      - MODEL_ID=${MODEL_ID:-gpt-4o}
-      - ENABLE_WEB_UI=True
-      - ENABLE_OTEL=True
-    ports:
-      - "9004:9004"
-    healthcheck:
-      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:9004/health')"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 10s
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
-
-```
-
-Detailed graph node architecture explanations, custom skill configurations, and agentic trace guides are available in [docs/deployment.md](docs/deployment.md).
-
----
-
-## Security & Governance
-
-Built directly upon the enterprise-ready [`scion-sdk`](https://github.com/Knuckles-Team/scion-sdk) core, standard security parameters are fully supported:
-
-### Access Control & Policy Enforcement
-- **Eunomia Policies:** Fine-grained, policy-driven tool authorization. Supports `none`, local `embedded` (`mcp_policies.json`), or centralized `remote` modes.
-- **OIDC Token Delegation:** Compliant with RFC 8693 token exchange for flowing authenticating user credentials from Web UI / ACP → Agent → MCP.
-- **Scoped Credentials:** Execution context runs restricted to the specific caller identity.
-
-### Runtime Security Grid
-| Feature | Feature | Enablement |
-|---------|---------------|------------|
-| **Tool Guard** | Sensitivity inspection with human-in-the-loop validation | Enabled by default |
-| **Prompt Injection Defense** | Input scanning, repetition monitoring, and recursive loop blocks | Enabled by default |
-| **Context Safety Guard** | Stuck-loop detectors and contextual overflow preemptive alerts | Enabled by default |
-
----
-
-## Environment Variables
-
-<!-- ENV-VARS-TABLE:START -->
-
-#### Package environment variables
-
-| Variable | Example | Description |
-|----------|---------|-------------|
-| `HOST` | `0.0.0.0` |  |
-| `PORT` | `8000` |  |
-| `TRANSPORT` | `stdio` | options: stdio, streamable-http, sse |
-| `ENABLE_OTEL` | `True` |  |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | `http://localhost:8080/api/public/otel` |  |
-| `OTEL_EXPORTER_OTLP_PUBLIC_KEY` | secret-injected |  |
-| `OTEL_EXPORTER_OTLP_SECRET_KEY` | secret-injected |  |
-| `OTEL_EXPORTER_OTLP_PROTOCOL` | `http/protobuf` |  |
-| `EUNOMIA_TYPE` | `none` | options: none, embedded, remote |
-| `EUNOMIA_POLICY_FILE` | `mcp_policies.json` |  |
-| `EUNOMIA_REMOTE_URL` | `http://eunomia-server:8000` |  |
-| `ATLASSIAN_AGENT_URL` | `http://localhost:8080` | These are the shared fallback used by every suite when no suite-specific (ATLASSIAN_{SUITE}_*) override is set. |
-| `ATLASSIAN_AGENT_USER` | `your-email@example.com` |  |
-| `ATLASSIAN_AGENT_TOKEN` | secret-injected |  |
-| `ATLASSIAN_TLS_PROFILE` | — | named AgentConfig TLS profile shared by every suite |
-| `ATLASSIAN_JIRA_TLS_PROFILE` | — | optional suite-specific profile override |
-| `DEBUG` | `False` |  |
-| `PYTHONUNBUFFERED` | `1` |  |
-| `ENABLE_DELEGATION` | `True` | 1. OIDC delegation (RFC 8693) — flow the caller's IdP token to Atlassian |
-| `OIDC_CONFIG_URL` | `https://idp.example.com/.well-known/openid-configuration` |  |
-| `OIDC_CLIENT_ID` | `your_client_id` |  |
-| `OIDC_CLIENT_SECRET` | secret-injected |  |
-| `AUDIENCE` | `https://your-instance.atlassian.net` |  |
-| `DELEGATED_SCOPES` | `read:jira-work write:jira-work` |  |
-| `ATLASSIAN_OAUTH_TOKEN` | secret-injected | 2. 3-Legged OAuth (3LO) bearer token |
-| `ATLASSIAN_BEARER_TOKEN` | secret-injected | 3. Bearer token / Personal Access Token (Server / Data Center) — global |
-| `KGTOOL` | `True` |  |
-
-#### Inherited scion-sdk variables (apply to every connector)
-
-| Variable | Example | Description |
-|----------|---------|-------------|
-| `MCP_TOOL_MODE` | `intent` | Tool surface: `intent` \| `condensed` \| `verbose` \| `both` |
-| `MCP_ENABLED_TOOLS` | — | Comma-separated tool allow-list |
-| `MCP_DISABLED_TOOLS` | — | Comma-separated tool deny-list |
-| `MCP_ENABLED_TAGS` | — | Comma-separated tag allow-list |
-| `MCP_DISABLED_TAGS` | — | Comma-separated tag deny-list |
-| `MCP_CLIENT_AUTH` | — | Outbound MCP child auth: `oidc-client-credentials` \| `basic` \| `none` |
-| `OIDC_CLIENT_SECRET_REF` | `secret://identity/oidc-client-secret` | Runtime secret reference for the OIDC service account |
-| `MCP_BASIC_AUTH_USERNAME` | — | HTTP Basic username (`MCP_CLIENT_AUTH=basic`) |
-| `MCP_BASIC_AUTH_PASSWORD_REF` | `secret://identity/mcp-basic-password` | Runtime secret reference for HTTP Basic auth (`MCP_CLIENT_AUTH=basic`) |
-| `MCP_URL` | `http://localhost:8000/mcp` | URL of the MCP server the agent connects to |
-| `PROVIDER` | `openai` | LLM provider for the agent |
-| `MODEL_ID` | `gpt-4o` | Model id for the agent |
-| `ENABLE_WEB_UI` | `True` | Serve the AG-UI web interface |
-
-_47 package + 13 inherited variable(s). Auto-generated from `.env.example` + the shared scion-sdk set — do not edit._
-<!-- ENV-VARS-TABLE:END -->
-
-
-Every variable the server reads. Suite-specific credential variables follow the pattern
-`ATLASSIAN_{SUITE}_{URL|USER|TOKEN|VERIFY|BEARER_TOKEN}` and **fall back** to the shared
-`ATLASSIAN_AGENT_*` values when unset — so the operator can run everything off one credential, or split
-Jira vs Confluence (and Cloud vs Server/DC) by setting the prefixed variables.
-
-### Connection & Credentials — shared fallback
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `ATLASSIAN_AGENT_URL` | Base Atlassian URL (shared fallback for all suites) | `http://localhost:8080` |
-| `ATLASSIAN_AGENT_USER` | Account email / username (basic auth) | — |
-| `ATLASSIAN_AGENT_TOKEN` | API token (basic auth) | — |
-| `ATLASSIAN_TLS_PROFILE` | Optional shared runtime TLS profile selector | _(unset)_ |
-
-### Connection & Credentials — Jira (per-suite overrides)
-| Variable | Description |
-|----------|-------------|
-| `ATLASSIAN_JIRA_CLOUD_URL` / `_USER` / `_TOKEN` / `_TLS_PROFILE` | Jira **Cloud** connection, credentials, and optional TLS profile selector |
-| `ATLASSIAN_JIRA_CLOUD_BEARER_TOKEN` | Jira Cloud bearer token (OAuth/PAT) |
-| `ATLASSIAN_JIRA_SERVER_URL` / `_USER` / `_TOKEN` / `_TLS_PROFILE` | Jira **Server / Data Center** connection, credentials, and optional TLS profile selector |
-| `ATLASSIAN_JIRA_SERVER_BEARER_TOKEN` | Jira Server/DC Personal Access Token (PAT) |
-
-### Connection & Credentials — Confluence (per-suite overrides)
-| Variable | Description |
-|----------|-------------|
-| `ATLASSIAN_CONFLUENCE_CLOUD_URL` / `_USER` / `_TOKEN` / `_TLS_PROFILE` | Confluence **Cloud** connection, credentials, and optional TLS profile selector |
-| `ATLASSIAN_CONFLUENCE_CLOUD_BEARER_TOKEN` | Confluence Cloud bearer token (OAuth/PAT) |
-| `ATLASSIAN_CONFLUENCE_SERVER_URL` / `_USER` / `_TOKEN` / `_TLS_PROFILE` | Confluence **Server / Data Center** connection, credentials, and optional TLS profile selector |
-| `ATLASSIAN_CONFLUENCE_SERVER_BEARER_TOKEN` | Confluence Server/DC Personal Access Token (PAT) |
-
-### Connection & Credentials — Admin suites (per-suite overrides)
-Each admin suite accepts the same `_URL` / `_USER` / `_TOKEN` / `_TLS_PROFILE` / `_BEARER_TOKEN` set,
-falling back to the shared `ATLASSIAN_AGENT_*` values:
-`ATLASSIAN_ADMIN_CLOUD_*`, `ATLASSIAN_API_ACCESS_CLOUD_*`, `ATLASSIAN_CONTROL_CLOUD_*`,
-`ATLASSIAN_DLP_CLOUD_*`, `ATLASSIAN_ORG_CLOUD_*`, `ATLASSIAN_USER_MGMT_CLOUD_*`,
-`ATLASSIAN_USER_PROVISIONING_CLOUD_*`.
-
-### Authentication mode
-Resolved in priority order (first match wins). The bearer token is sent as
-`Authorization: Bearer <token>`; basic auth uses email + API token.
-
-| Variable | Auth mode | Notes |
-|----------|-----------|-------|
-| `ENABLE_DELEGATION` | **1. OIDC delegation** (RFC 8693 token exchange) | Set `true` to flow the caller's IdP token through to Atlassian |
-| `OIDC_CONFIG_URL` / `OIDC_CLIENT_ID` / `OIDC_CLIENT_SECRET` | OIDC delegation IdP config | Required when delegation is enabled |
-| `AUDIENCE` | OIDC delegation token audience | Defaults to the resolved URL |
-| `DELEGATED_SCOPES` | OIDC delegation scopes | `read:jira-work write:jira-work` |
-| `ATLASSIAN_OAUTH_TOKEN` | **2. 3-Legged OAuth (3LO)** bearer token | From the 3LO consent flow |
-| `ATLASSIAN_BEARER_TOKEN` | **3. Bearer token / PAT** (global) | Server/DC Personal Access Token; per-suite `ATLASSIAN_{SUITE}_BEARER_TOKEN` overrides this |
-| `ATLASSIAN_AGENT_TOKEN` (+ `_USER`) | **4. Basic auth** (fallback) | Email + API token |
-
-### MCP server / transport
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `TRANSPORT` | `stdio`, `streamable-http`, or `sse` | `stdio` |
-| `HOST` | Bind host (HTTP transports) | `0.0.0.0` |
-| `PORT` | Bind port (HTTP transports) | `8000` |
-| `MCP_TOOL_MODE` | Tool surface: `condensed`, `verbose`, or `both` | `condensed` |
-| `MCP_ENABLED_TOOLS` / `MCP_DISABLED_TOOLS` | Comma-separated tool allow/deny list | — |
-| `MCP_ENABLED_TAGS` / `MCP_DISABLED_TAGS` | Comma-separated tag allow/deny list | — |
-| `DEBUG` | Verbose logging | `False` |
-| `PYTHONUNBUFFERED` | Unbuffered stdout (recommended in containers) | `1` |
-
-### Deployment selection
-`ATLASSIAN_JIRA_DEPLOYMENT` and `ATLASSIAN_CONFLUENCE_DEPLOYMENT` (`cloud` or `server`,
-default `cloud`) choose the client every `jira_<operation>` and `confluence_<operation>`
-tool calls. See [Available MCP Tools](#available-mcp-tools).
-
-### Telemetry & governance
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `ENABLE_OTEL` | Enable OpenTelemetry export | `True` |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | OTLP collector endpoint | — |
-| `OTEL_EXPORTER_OTLP_PUBLIC_KEY` / `OTEL_EXPORTER_OTLP_SECRET_KEY` | OTLP auth keys | — |
-| `OTEL_EXPORTER_OTLP_PROTOCOL` | OTLP protocol (e.g. `http/protobuf`) | — |
-| `EUNOMIA_TYPE` | Authorization mode: `none`, `embedded`, `remote` | `none` |
-| `EUNOMIA_POLICY_FILE` | Embedded policy file | `mcp_policies.json` |
-| `EUNOMIA_REMOTE_URL` | Remote Eunomia server URL | — |
-
-### Agent CLI (full `[agent]` runtime only)
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `MCP_URL` | URL of the MCP server the agent connects to | `http://localhost:8000/mcp` |
-| `PROVIDER` | LLM provider (e.g. `openai`) | `openai` |
-| `MODEL_ID` | Model id (e.g. `gpt-4o`) | `gpt-4o` |
-| `ENABLE_WEB_UI` | Serve the AG-UI web interface | `True` |
-
-See [`.env.example`](.env.example) for a copy-paste starting point.
-
----
-
-## Installation
-
-Pick the extra that matches what the operator want to run:
-
-| Extra | Installs | Use when |
-|-------|----------|----------|
-| `atlassian-agent[mcp]` | Connector-focused MCP server (`scion-sdk[mcp]` — FastMCP/FastAPI + `medulla[full]`) | The operator only run the **MCP server** (smallest install / image) |
-| `atlassian-agent[agent]` | Agent runtime (`scion-sdk[agent-runtime,logfire]` — model orchestration + `medulla[full]`) | The operator run the **integrated agent** |
-| `atlassian-agent[all]` | Everything (`mcp` + `agent` + `logfire`) | Development / both surfaces |
-
-```bash
-# Connector-focused MCP server (includes the shared graph engine)
-uv pip install "atlassian-agent[mcp]"
-
-# Agent runtime (adds model orchestration to the shared graph engine)
-uv pip install "atlassian-agent[agent]"
-
-# Everything (development)
-uv pip install "atlassian-agent[all]"      # or: python -m pip install "atlassian-agent[all]"
-```
-
-### Container images (`:mcp` vs `:agent`)
-
-One multi-stage `docker/Dockerfile` builds two right-sized images, selected by `--target`:
-
-| Image tag | Build target | Contents | Entrypoint |
-|-----------|--------------|----------|------------|
-| `example/atlassian-agent:mcp` | `--target mcp` | `atlassian-agent[mcp]` — **connector-focused**, includes `medulla[full]`; no model-orchestration stack | `atlassian-mcp` |
-| `example/atlassian-agent@sha256:<digest>` | `--target agent` (default) | `atlassian-agent[agent]` — **agent runtime**, model orchestration + `medulla[full]` | `atlassian-agent` |
-
-```bash
-docker build --target mcp   -t example/atlassian-agent:mcp    docker/   # connector-focused MCP server
-docker build --target agent -t example/atlassian-agent:agent-local docker/   # agent runtime
-```
-
-`docker/mcp.compose.yml` runs the connector-focused `:mcp` server; `docker/agent.compose.yml` runs the
-agent (`immutable agent digest`) with a co-located `:mcp` sidecar.
-
-### Knowledge-graph database (`medulla`)
-
-Both `[mcp]` and `[agent]` carry the **medulla** engine through the required
-Meristem core dependency (`medulla[full]`). The `[mcp]` extra keeps
-the server connector-focused; `[agent]` also enables model orchestration. Local
-deployments can use the bundled engine. For production or shared state, run
-**medulla as a dedicated database service** and configure the runtime to use it.
-Deployment recipes (single-node + Raft HA), connection configuration, and architecture
-diagrams are documented in the
-[medulla deployment guide](https://knuckles-team.github.io/medulla/deployment/).
-
----
-
-## Documentation
-
-The complete documentation is published as the
-[official documentation site](https://knuckles-team.github.io/atlassian-agent/) and is
-the recommended reference for installation, deployment, and day-to-day operation.
-
-| Page | Contents |
-|---|---|
-| [Installation](https://knuckles-team.github.io/atlassian-agent/installation/) | pip, source, extras, prebuilt Docker image |
-| [Deployment](https://knuckles-team.github.io/atlassian-agent/deployment/) | run the MCP server, the agent server, Compose, Caddy + Technitium, env config |
-| [Usage](https://knuckles-team.github.io/atlassian-agent/usage/) | the MCP tools, the Atlassian Python clients, the CLI |
-| [Overview](https://knuckles-team.github.io/atlassian-agent/overview/) | architecture, enterprise readiness, MCP configuration |
-| [Concepts](https://knuckles-team.github.io/atlassian-agent/concepts/) | concept registry (`CONCEPT:ATL-*`) |
-
----
-
-## Repository Owners
-
-<img width="100%" height="180em" src="https://github-readme-stats.vercel.app/api?username=example&show_icons=true&hide_border=true&&count_private=true&include_all_commits=true" />
-
-![GitHub followers](https://img.shields.io/github/followers/example)
-![GitHub User's stars](https://img.shields.io/github/stars/example)
-
----
-
-## Contribute
-
-Contributions are welcome! Please ensure code quality by running local checks before submitting pull requests:
-- Format code using `ruff format .`
-- Lint code using `ruff check .`
-- Validate type-safety with `mypy .`
-- Ran test suites using `pytest`
-
-<!-- BEGIN scion-sdk-deployment (generated; do not edit between markers) -->
-
-## Deploy with `scion-sdk-deployment`
-
-Provision this package with the consolidated **`scion-sdk-deployment`**
-workflow. It selects an installed-package, editable-source, or immutable-container
-path; records only runtime secret and TLS-profile references in `AgentConfig`; and
-runs doctor, registration, policy, observability, and rollback gates. Ask your agent
-to **"deploy `atlassian-agent` with scion-sdk-deployment"**.
-
-| Install mode | Command |
-|------|---------|
-| Installed package | `uv tool install "atlassian-agent[mcp]"`, then run `atlassian-mcp` |
-| Editable source | `uv pip install -e ".[agent]"`, then run `atlassian-mcp` |
-| Immutable container | deploy `registry.example.invalid/atlassian-agent@sha256:<digest>` through the operator-selected orchestrator |
-
-The repository embeds no deployment profile, credential value, certificate path, or
-environment-specific endpoint. Supply those at runtime through `AgentConfig` and the
-configured secret provider.
-
-<!-- END scion-sdk-deployment -->
-
-<!-- GOVERNED-CAPABILITY:START -->
-## Governed capability contract
-
-This package ships a compact canonical skill surface with specialist procedures
-kept as referenced workflows. The current MCP tools, skill metadata,
-`connector_manifest.yml`, ontology, mappings, shapes, fixtures, migrations,
-tool-schema fingerprints, and certification metadata form one versioned
-capability contract. Validate them together; do not rely on stale tool names or
-historical per-task skill wrappers.
-
-Runtime endpoints, credentials, certificate trust, tenant identity, retention,
-and observability policy are deployment inputs and are never packaged values.
-See [Configuration, trust, and privacy](docs/configuration.md) before enabling a
-network transport, connector ingestion, Arbora delegation, or trace export.
-<!-- GOVERNED-CAPABILITY:END -->
+MIT. See [LICENSE](LICENSE).
