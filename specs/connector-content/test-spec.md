@@ -6,6 +6,12 @@ Governing spec: [spec.md](spec.md).
 |---|---|---|---|
 | T-001 | `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R001` | `tests/test_default_content_surfaces.py` | The listings include the packaged skills, ontology and prompts. |
 | T-002 | `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R004` | `tests/test_ontology_extends_core.py::test_pack_declares_no_core_term` | The served Turtle declares none of the listed core terms. |
+| T-003 | `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R007` | `tests/test_agent_rows.py` | The prompt `atlassian-data-steward` has exactly one row and the row names only tools the prompt holds. |
+| T-004 | `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R008` | `tests/test_agent_rows.py` | The prompt `atlassian-delivery-lead` has exactly one row and the row names only tools the prompt holds. |
+| T-005 | `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R009` | `tests/test_agent_rows.py` | The prompt `atlassian-jira-administrator` has exactly one row and the row names only tools the prompt holds. |
+| T-006 | `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R010` | `tests/test_agent_rows.py` | The prompt `atlassian-knowledge-manager` has exactly one row and the row names only tools the prompt holds. |
+| T-007 | `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R011` | `tests/test_agent_rows.py` | The prompt `atlassian-operator` has exactly one row and the row names only tools the prompt holds. |
+| T-008 | `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R012` | `tests/test_agent_rows.py` | The prompt `atlassian-organization-administrator` has exactly one row and the row names only tools the prompt holds. |
 
 ## Rows awaiting bound tests
 - `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R002`: planned proof `tests/test_access_contracts.py::test_competency_contracts_certified`. Expected: Certification passes and the issue recording validates against key and the status, assignee, blockedBy and pullRequestUrl columns.. Refusal: A contract naming a missing tool or a recording missing a declared column fails certification..

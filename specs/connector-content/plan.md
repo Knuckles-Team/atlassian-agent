@@ -55,6 +55,12 @@ The repository pre-commit hooks apply: `ruff-format`, `connector-standard`, `sec
 
 1. `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R001`: the scion_sdk.connector entry point atlassian-mcp in pyproject.toml resolves to atlassian_agent/__init__.py::connector (line 100), and the atlassian-mcp console script runs atlassian_agent/mcp_server.py::mcp_server (line 249), which builds the server with ConnectorContent.for_package at line 225.
 2. `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R004`: the ontology loader reads `atlassian_agent/ontology/` at server start; the engine imports the served pack and finds no redeclared core term.
+3. `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R007`: MCP `prompts/list` -> `atlassian_agent/prompts/atlassian-data-steward.json` served by the SDK from the package.
+4. `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R008`: MCP `prompts/list` -> `atlassian_agent/prompts/atlassian-delivery-lead.json` served by the SDK from the package.
+5. `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R009`: MCP `prompts/list` -> `atlassian_agent/prompts/atlassian-jira-administrator.json` served by the SDK from the package.
+6. `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R010`: MCP `prompts/list` -> `atlassian_agent/prompts/atlassian-knowledge-manager.json` served by the SDK from the package.
+7. `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R011`: MCP `prompts/list` -> `atlassian_agent/prompts/atlassian-operator.json` served by the SDK from the package.
+8. `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R012`: MCP `prompts/list` -> `atlassian_agent/prompts/atlassian-organization-administrator.json` served by the SDK from the package.
 
 ## Cross-repo seams
 
