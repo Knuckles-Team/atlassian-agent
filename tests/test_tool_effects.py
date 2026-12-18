@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import importlib
+import re
 import sys
 
 import pytest
@@ -55,3 +56,73 @@ def test_a_tool_declared_destructive_is_served_destructive() -> None:
     for name, effect in declared_effects(PACKAGE).items():
         if effect == "destructive":
             assert served[name].annotations.destructive_hint is True
+
+
+# A tool generated from a POST operation reads when the body only carries a query, an expression or
+# a list of ids. These verbs, found in a tool's name, mark such a tool; every match must declare
+# `read` unless it is on the allow-list below.
+READ_VERBS = frozenset(
+    {
+        "analyse",
+        "check",
+        "count",
+        "evaluate",
+        "fetch",
+        "find",
+        "get",
+        "list",
+        "lookup",
+        "match",
+        "migrate",  # rewrites the text of JQL queries and returns them; stores nothing
+        "parse",
+        "preview",
+        "previews",
+        "query",
+        "read",
+        "sanitise",
+        "search",
+        "suggested",
+        "validate",
+    }
+)
+
+# Names with a read verb that really write. Each is justified here and reviewed.
+WRITES_DESPITE_A_READ_VERB = {
+    # POST /rest/api/3/issue/properties/multi: "list" names the request body, the call sets the
+    # properties on many issues.
+    "jira_bulk_set_issues_properties_list",
+}
+
+
+def _method(tool) -> str | None:
+    match = re.search(r"Method: (\w+)", tool.description or "")
+    return match.group(1) if match else None
+
+
+def test_a_post_tool_with_a_read_verb_declares_read() -> None:
+    declared = declared_effects(PACKAGE)
+    found = {
+        name: tool
+        for name, tool in _served().items()
+        if _method(tool) == "POST"
+        and READ_VERBS & set(name.split("_"))
+        and name not in WRITES_DESPITE_A_READ_VERB
+    }
+    assert len(found) >= 40  # the live list, not an empty match
+    wrong = {
+        name: (declared.get(name), (tool.meta or {}).get("effect"))
+        for name, tool in found.items()
+        if declared.get(name) != "read"
+        or (tool.meta or {}).get("effect") != "read"
+        or tool.annotations.read_only_hint is not True
+    }
+    assert wrong == {}
+
+
+def test_the_read_verb_allow_list_names_served_writing_tools() -> None:
+    served = _served()
+    for name in WRITES_DESPITE_A_READ_VERB:
+        assert name in served
+        assert _method(served[name]) == "POST"
+        assert declared_effects(PACKAGE).get(name, "write") != "read"
+        assert served[name].annotations.read_only_hint is not True
