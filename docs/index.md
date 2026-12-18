@@ -1,16 +1,23 @@
-# atlassian-agent
+# Atlassian Cloud
 
-Complete **MCP server + A2A agent** for Jira and Confluence management across
-Atlassian Cloud and Server.
+Connects to Atlassian Cloud administration: list users and groups, assign roles, create policies, suspend access, and invite new accounts.
 
-!!! info "Official documentation"
-    This site is the canonical reference for `atlassian-agent`, maintained alongside
-    every release.
+**Ask your agent**
 
-[![PyPI](https://img.shields.io/pypi/v/atlassian-agent)](https://pypi.org/project/atlassian-agent/)
-![MCP Server](https://badge.mcpx.dev?type=server 'MCP Server')
-[![License](https://img.shields.io/pypi/l/atlassian-agent)](https://github.com/Knuckles-Team/atlassian-agent/blob/main/LICENSE)
-[![GitHub](https://img.shields.io/badge/source-GitHub-181717?logo=github)](https://github.com/Knuckles-Team/atlassian-agent)
+- Which users belong to the design team group?
+- Who holds the administrator role in this organization?
+- How many accounts are suspended right now?
+
+**Use it through Arbora.** Connect your assistant once with `arbora plugin install --harness <your harness>`,
+then ask in plain words, or look for its tools with `find(intent="Atlassian Cloud tools")`. [How to use Arbora](/use/).
+
+**Install it on its own**
+
+```
+pip install atlassian-agent
+```
+
+**What needs your approval.** Anything that changes data asks first, for example `admin_cloud_add_resource_to_policy`, `admin_cloud_assign_role`, `admin_cloud_assign_role_to_group`, `admin_cloud_create_policy`.
 
 ## Overview
 

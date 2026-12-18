@@ -1,4 +1,7 @@
 # Atlassian Agent
+
+[![Pages](https://img.shields.io/badge/pages-knuckles--team.github.io/atlassian--agent-blue)](https://knuckles-team.github.io/atlassian-agent/) [![Canopy](https://img.shields.io/badge/canopy-atlassian--agent-green)](https://knuckles-team.github.io/architecture/#repo=atlassian-agent) [![Org](https://img.shields.io/badge/org-knuckles--team-lightgrey)](https://knuckles-team.github.io/)
+
 ## CLI or API | MCP | Agent
 
 ![PyPI - Version](https://img.shields.io/pypi/v/atlassian-agent)
