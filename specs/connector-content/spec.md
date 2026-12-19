@@ -39,18 +39,24 @@ The fleet operator and the engine rely on this behaviour of ``: its pack adds te
 
 - If `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R001` is not met, its proving test fails: default content.
 - If `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R002` is not met, its proving test fails: declare access contracts for the competency reads of atlassian-agent.
+- If `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R007` is not met, its proving test fails: a configuration read serves an open or unnamed output model or leaks a key outside its allowlist.
+- If `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R008` is not met, its proving test fails: a served annotation deviates from the effect table or a write tool lacks its explicit declaration.
 
 ## Requirements
 
 - **FR-001**: Default content. Rows: `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R001`.
 - **FR-002**: Declare access contracts for the competency reads of atlassian-agent. Rows: `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R002`.
 - **FR-003**: The pack extends only the core ontology. Rows: `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R004`.
+- **FR-004**: A configuration read is served as a closed named model. Rows: `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R007`.
+- **FR-005**: Every write tool is explicitly declared destructive and every served tool carries the fleet effect annotation. Rows: `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R008`.
 
 ## Success Criteria
 
 - **SC-001**: `resources/list` includes `skill://` and `ontology://`; `prompts/list` includes each packaged prompt. Rows: `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R001`.
 - **SC-002**: Declare access contracts for the competency reads of atlassian-agent. Rows: `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R002`.
 - **SC-003**: The served Turtle declares none of the listed core terms. Rows: `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R004`.
+- **SC-004**: Every served configuration read serves a closed named output model and drops every key outside its allowlist. Rows: `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R007`.
+- **SC-005**: The effect check over the whole served surface reports 0 violations: every write declared, every annotation matched. Rows: `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R008`.
 
 ## Assumptions
 
@@ -64,3 +70,5 @@ The fleet operator and the engine rely on this behaviour of ``: its pack adds te
 | FR-001 | `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R001` | [plan.md](plan.md) | T-001 | [test-spec.md](test-spec.md) |
 | FR-002 | `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R002` | [plan.md](plan.md) | T-002 | [test-spec.md](test-spec.md) |
 | FR-003 | `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R004` | plan.md Production caller chain | T-002 | tests/test_ontology_extends_core.py::test_pack_declares_no_core_term |
+| FR-004 | `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R007` | [plan.md](plan.md) | T-007 | [test-spec.md](test-spec.md) |
+| FR-005 | `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R008` | [plan.md](plan.md) | T-008 | [test-spec.md](test-spec.md) |
