@@ -63,6 +63,31 @@ The fleet operator and the engine rely on this behaviour of ``: its pack adds te
 - The external system is reachable with operator-supplied credentials.
 - The SDK and engine contracts the rows cite are at the floors declared in `pyproject.toml`.
 
+## Cross-connector use cases
+
+The Atlassian classes join with the classes other fleet connectors serve through the identities the ingestion already emits: the account of a reporter, the id of a sprint, and the URL of a pull request. Each competency question joins them with the classes of the fleet connectors that carry the same identity.
+
+### CQ-1 Which people reported Jira issues that the user-provisioning directory and the helpdesk connectors also carry?
+
+- Join keys: the reporter account id the issue ingestion emits, matched to the SCIM account id the user-provisioning reads serve
+- OWL: :reportedBy has range core:Person; :Issue is declared a subclass of core:JiraIssue, so the hub reads every reported issue as Jira work
+- SHACL: every ingested :Issue carries exactly one :reportedBy node typed core:Person
+- UQL: SELECT ?i ?p WHERE { ?i a :Issue ; :reportedBy ?p }
+
+### CQ-2 Which Jira issues of an Atlassian sprint are also iterations another planning connector schedules?
+
+- Join keys: the sprint id of the Jira board, matched to the iteration id another planning connector serves
+- OWL: :Sprint is declared a subclass of core:Iteration and :inSprint links :Issue to :Sprint, so the hub reads the sprint as an iteration of its class
+- SHACL: every :inSprint edge ends at a node that is a core:Iteration
+- UQL: SELECT ?i ?s WHERE { ?i :inSprint ?s . ?s a core:Iteration }
+
+### CQ-3 Which Jira issues carry a pull-request URL that the code-host connectors also serve?
+
+- Join keys: the pull-request URL an issue carries, matched to the canonical pull-request URL a code-host connector serves
+- OWL: :pullRequestUrl is a datatype property of :Issue; the URL string is the join key, so no new edge is declared
+- SHACL: every :pullRequestUrl value is an https URL of the repository the issue names
+- UQL: SELECT ?i ?u WHERE { ?i a :Issue ; :pullRequestUrl ?u }
+
 ## Traceability
 
 | Label | Rows | Design section | Test ID | Evidence |
