@@ -33,6 +33,7 @@ from scion_sdk.mcp.tool_surface import register_tool_surface
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
+from atlassian_agent import tool_effects
 from atlassian_agent.deployment_tools import client_factory, configured_deployment
 
 __version__ = connector_version("atlassian_agent")
@@ -259,6 +260,7 @@ def get_mcp_instance() -> tuple[Any, ...]:
         verbose_targets=_operation_targets(),
     )
     logger.debug("Registered condensed tool tags: %s", registered_tags)
+    tool_effects.enforce_served_effects(mcp)
 
     for mw in middlewares:
         mcp.add_middleware(mw)
