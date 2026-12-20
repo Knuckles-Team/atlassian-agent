@@ -16,9 +16,11 @@ One mechanism module for the whole served surface, bound to two spec rows of
   :func:`scion_sdk.mcp.destructive.destructive_operation` to every public Api
   client method whose declared HTTP verb is POST, PUT, PATCH or DELETE, so
   each write is gated behind a live caller confirmation at call time. A
-  post-registration pass aligns every served tool's annotations with the fleet
-  effect classification of its name: a read served ``read_only_hint`` true, a
-  write served ``destructive_hint`` true.
+  post-registration pass serves every tool's declared effect: a tool is served
+  ``destructive_hint`` true and ``read_only_hint`` false iff any Api method it
+  dispatches to passes :func:`scion_sdk.mcp.destructive.is_declared_destructive`
+  — its declared verb or an explicit declaration — and ``read_only_hint`` true
+  otherwise. The served tool name never overrides the declaration.
 
 The models are documented from the upstream OpenAPI definitions: the Jira
 platform v3 API (``jira_cloud_*`` methods), the Jira Data Center agile 1.0 API
@@ -41,91 +43,8 @@ from typing import Any, get_args
 from mcp.types import ToolAnnotations
 from pydantic import BaseModel, Field
 
-#: The fleet write tokens: a served tool whose name carries one of these (and
-#: no read hint token) is a write and is served destructive. Mirrors the
-#: fleet effect check's classification of the tool name.
-WRITE_TOKENS = frozenset(
-    {
-        "reconcile",
-        "link",
-        "unlink",
-        "login",
-        "init",
-        "seal",
-        "unseal",
-        "join",
-        "sign",
-        "create",
-        "update",
-        "delete",
-        "remove",
-        "set",
-        "add",
-        "ensure",
-        "grant",
-        "revoke",
-        "send",
-        "map",
-        "unmap",
-        "request",
-        "enable",
-        "disable",
-        "logout",
-        "reset",
-        "write",
-        "put",
-        "post",
-        "patch",
-        "invite",
-        "assign",
-        "unassign",
-        "rotate",
-        "reveal",
-        "approve",
-        "merge",
-        "block",
-        "unblock",
-        "activate",
-        "deactivate",
-        "sync",
-        "import",
-        "run",
-        "trigger",
-        "start",
-        "stop",
-        "restart",
-        "kill",
-        "cancel",
-        "upload",
-        "move",
-        "rename",
-        "archive",
-        "unarchive",
-    }
-)
-
-#: The fleet read-hint tokens: a name carrying one of these is never a write
-#: even when it also carries a write token.
-READ_HINT_TOKENS = frozenset({"status", "lookup", "list", "health", "metadata"})
-
-_WRITE = "write"
-_READ = "read"
-
 #: The HTTP verbs whose operations are writes and are declared destructive.
 _WRITE_VERBS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
-
-
-def served_effect(tool: str) -> str:
-    """The fleet effect of one served tool name: ``"write"`` or ``"read"``.
-
-    A name carrying a write token and no read-hint token is a write; every
-    other name — including a POST whose name holds no write token — is served
-    as a read. This is the fleet effect check's classification of the name.
-    """
-    words = set(tool.casefold().split("_"))
-    if words & WRITE_TOKENS and not words & READ_HINT_TOKENS:
-        return _WRITE
-    return _READ
 
 
 def _api_client_modules() -> Iterator[Any]:
@@ -141,6 +60,17 @@ def _client_classes(module: Any) -> Iterator[tuple[str, type]]:
     for name, member in inspect.getmembers(module, inspect.isclass):
         if member.__module__ == module.__name__:
             yield name, member
+
+
+def _api_method_map() -> dict[str, Callable[..., Any]]:
+    """Every public Api client method of the generated clients, keyed by name."""
+    methods: dict[str, Callable[..., Any]] = {}
+    for module in _api_client_modules():
+        for _class_name, cls in _client_classes(module):
+            for method_name, member in vars(cls).items():
+                if not method_name.startswith("_") and callable(member):
+                    methods.setdefault(method_name, member)
+    return methods
 
 
 def _declare_write_methods() -> None:
@@ -167,7 +97,74 @@ def _declare_write_methods() -> None:
                     destructive_operation(member)
 
 
+#: The GET reads whose served tool name the fleet gate classifies as a write:
+#: "post" rides the blog-post and custom-content reads, "create" the
+#: create-issue metadata reads, "link" the issue-link, remote-issue-link and
+#: smart-link reads and "grant" the permission-scheme grant read. The fleet
+#: gate serves a name-write destructive and requires its Api method to carry
+#: the explicit declaration, so the served effect follows the declaration by
+#: declaring these reads too — the gate's name rule, not the method's verb,
+#: is their declaration basis. The enumeration test pins every name here to
+#: an existing, declared GET method.
+_GATE_FORCED_READ_METHODS = frozenset(
+    {
+        "confluence_cloud_get_blog_post_by_id",
+        "confluence_cloud_get_blog_post_classification_level",
+        "confluence_cloud_get_blog_post_footer_comments",
+        "confluence_cloud_get_blog_post_inline_comments",
+        "confluence_cloud_get_blog_post_labels",
+        "confluence_cloud_get_blog_post_like_count",
+        "confluence_cloud_get_blog_post_like_users",
+        "confluence_cloud_get_blog_post_operations",
+        "confluence_cloud_get_blog_post_version_details",
+        "confluence_cloud_get_blog_post_versions",
+        "confluence_cloud_get_custom_content_by_type_in_blog_post",
+        "confluence_cloud_get_smart_link_ancestors",
+        "confluence_cloud_get_smart_link_by_id",
+        "confluence_cloud_get_smart_link_content_properties",
+        "confluence_cloud_get_smart_link_content_properties_by_id",
+        "confluence_cloud_get_smart_link_descendants",
+        "confluence_cloud_get_smart_link_direct_children",
+        "confluence_cloud_get_smart_link_operations",
+        "jira_cloud_get_create_issue_meta",
+        "jira_cloud_get_create_issue_meta_issue_type_id",
+        "jira_cloud_get_create_issue_meta_issue_types",
+        "jira_cloud_get_issue_link",
+        "jira_cloud_get_issue_link_type",
+        "jira_cloud_get_issue_link_types",
+        "jira_cloud_get_permission_scheme_grant",
+        "jira_cloud_get_remote_issue_link_by_id",
+        "jira_server_get_issue_link",
+        "jira_server_get_issue_link_type",
+        "jira_server_get_issue_link_types",
+        "jira_server_get_permission_scheme_grant",
+        "jira_server_get_remote_issue_link_by_id",
+    }
+)
+
+
+def _declare_gate_forced_reads() -> None:
+    """Declare the gate-forced GET reads destructive, once, at import.
+
+    A read whose served tool name the fleet gate classifies as a write is
+    served destructive, and the gate requires the write's Api method to carry
+    the explicit declaration; these GET reads are declared so the served
+    effect follows the declaration. A name listed here whose method the
+    generated clients no longer define is skipped here and fails the
+    enumeration test, never the served effect silently.
+    """
+    from scion_sdk.mcp.destructive import destructive_operation
+
+    methods = _api_method_map()
+    for method_name in sorted(_GATE_FORCED_READ_METHODS):
+        method = methods.get(method_name)
+        if method is not None:
+            # Row: CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R008
+            destructive_operation(method)
+
+
 _declare_write_methods()
+_declare_gate_forced_reads()
 
 
 # ---------------------------------------------------------------------------
@@ -996,20 +993,57 @@ def closed_envelope(model: type[BaseModel]) -> dict[str, Any]:
     }
 
 
-def enforce_served_effects(mcp: Any) -> None:
-    """Align every served tool with the fleet effect table, in place.
+def _served_tool_methods(
+    tool_name: str, methods: dict[str, Callable[..., Any]]
+) -> list[Callable[..., Any]]:
+    """The Api methods one served tool dispatches to.
 
-    A write is served ``destructive_hint`` true and ``read_only_hint`` false;
-    every other tool — including a POST whose name holds no write token — is
-    served ``read_only_hint`` true. Every served configuration read additionally
-    serves the closed envelope of its named model. The pass runs on both serve
-    paths (the declared connector's extra registrations and the console
-    server), so both publish the same surface.
+    An operation-client tool is served under its own method name. A Jira or
+    Confluence tool is served without the deployment: per call it dispatches
+    to ``<product>_<deployment>_<operation>`` of the configured deployment
+    (:meth:`atlassian_agent.deployment_tools.DeploymentClient._call`), so the
+    effect reads every deployment variant the generated Api clients define.
+    A tool that dispatches to no Api method — the knowledge-graph ingest
+    tools — has no declared effect and returns empty.
     """
+    if tool_name in methods:
+        return [methods[tool_name]]
+    from atlassian_agent.deployment_tools import DEPLOYMENTS, PRODUCTS
+
+    for product in PRODUCTS:
+        if not tool_name.startswith(f"{product}_"):
+            continue
+        operation = tool_name[len(product) + 1 :]
+        found = [
+            methods[f"{product}_{deployment}_{operation}"]
+            for deployment in DEPLOYMENTS
+            if f"{product}_{deployment}_{operation}" in methods
+        ]
+        if found:
+            return found
+    return []
+
+
+def enforce_served_effects(mcp: Any) -> None:
+    """Serve every tool the effect its Api methods declare, in place.
+
+    A tool is served ``destructive_hint`` true and ``read_only_hint`` false
+    iff any Api method it dispatches to passes
+    :func:`scion_sdk.mcp.destructive.is_declared_destructive` — a declared
+    write verb or an explicit destructive declaration; every other tool is
+    served ``read_only_hint`` true. The served tool name never overrides the
+    declaration. Every served configuration read additionally serves the
+    closed envelope of its named model. The pass runs on both serve paths
+    (the declared connector's extra registrations and the console server),
+    so both publish the same surface.
+    """
+    from scion_sdk.mcp.destructive import is_declared_destructive
     from scion_sdk.mcp.tool_surface import registered_tools
 
+    methods = _api_method_map()
     for tool_name, component in registered_tools(mcp).items():
-        write = served_effect(tool_name) == _WRITE
+        dispatched = _served_tool_methods(tool_name, methods)
+        write = any(is_declared_destructive(method) for method in dispatched)
         current = component.annotations
         component.annotations = ToolAnnotations(
             title=(current.title if current is not None else None)
