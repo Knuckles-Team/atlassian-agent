@@ -1,0 +1,7 @@
+ok   CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R008 test_every_served_tool_matches_the_effect_table
+ok   CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R008 test_every_write_verb_api_method_carries_the_explicit_declaration
+ok   CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R008 test_every_served_write_finds_its_declared_api_method
+ok   CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R007 test_config_reads_serve_closed_named_models
+ok   CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R007 test_no_closed_model_field_is_secret_shaped
+ok   CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R007 test_configuration_reads_drop_every_key_outside_the_model
+bindings: 6 checked, 0 failed
