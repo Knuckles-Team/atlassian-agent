@@ -10,3 +10,5 @@ Each task line reads `- [ ] T001 [P] [US1] <ID>-R012.4 description`. Order is pr
 - [x] T004 [US2] CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R004 The pack extends only the core ontology.
 - [x] T005 [US1] CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R005 Serve the scion-sdk 0.16 line: move the pin, relock, and bind the test.
 - [ ] T006 [US1] CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R006 Serve the surface through the package aggregator: keep the declaration module as the re-export, keep the served surface byte-identical and bind the differential test.
+- [ ] T007 [US1] CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R007 Serve the closed named output models of the configuration reads: one allowlist model per read, the filter narrows the upstream body, bind the enumeration test.
+- [ ] T008 [US1] CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R008 Declare every write tool destructive at import time, align every served annotation with the fleet effect classification and bind the enumeration test.

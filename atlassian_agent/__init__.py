@@ -6,6 +6,10 @@ from typing import Any
 
 from scion_sdk.connector import Connector
 
+# Imported before the connector is declared: the import declares every
+# write-verb Api method destructive and wraps the closed-response methods,
+# both before the facade classes below are built from those methods.
+from atlassian_agent import tool_effects
 from atlassian_agent.mcp_server import _operation_targets
 
 __all__: list[str] = []
@@ -100,6 +104,7 @@ def __dir__() -> list[str]:
 connector = Connector(
     tools="atlassian_agent.mcp_server",
     verbose_targets=tuple(_operation_targets()),
+    extra_registrations=(tool_effects.register_tool_effects,),
     instructions=(
         "Atlassian Agent MCP Server — typed Jira, Confluence, and Atlassian "
         "administration operations."
