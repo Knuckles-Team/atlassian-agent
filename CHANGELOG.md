@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [2.5.0] - 2026-12-21
+## [2.6.0] - 2026-12-21
 
 ### Fixed
 - The closed Jira configuration tools work in clients that check the output schema. Their schemas had references that did not resolve, and their errors and refusals did not fit the schema.
