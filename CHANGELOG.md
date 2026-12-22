@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.6.1] - 2026-12-22
+
 ### Fixed
 - The package installs only its own module. Earlier wheels also installed top-level `tests` and `scripts` folders.
 - The closed Jira configuration tools work in clients that check the output schema. Their schemas had references that did not resolve, and their errors and refusals did not fit the schema.
