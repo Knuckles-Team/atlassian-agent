@@ -11,12 +11,15 @@ from fastmcp import Client
 from scion_sdk.mcp.destructive import is_declared_destructive
 from scion_sdk.mcp.tool_surface import registered_tools
 
-from atlassian_agent import auth, mcp_server, tool_effects
+from atlassian_agent import auth, tool_effects
 from atlassian_agent.api.base import BaseAtlassianClient
 from atlassian_agent.deployment_tools import PRODUCTS
 from atlassian_agent.models import Response
 
 CLOSED = sorted(tool_effects.CLOSED_OUTPUT_MODELS)
+
+#: One server per deployment: a surface has about a thousand tools to build.
+_SERVERS: dict[str, Any] = {}
 
 
 def _real_client(module: str, name: str) -> Any:
@@ -31,11 +34,15 @@ def _server(monkeypatch: pytest.MonkeyPatch, deployment: str = "cloud") -> Any:
     for product in ("JIRA", "CONFLUENCE"):
         monkeypatch.setenv(f"ATLASSIAN_{product}_DEPLOYMENT", deployment)
     monkeypatch.delenv("SCION_ALLOW_DESTRUCTIVE", raising=False)
+    # The package also exposes a function named mcp_server, so import by path.
+    mcp_server = importlib.import_module("atlassian_agent.mcp_server")
     clients = [entry for _, by_name in PRODUCTS.values() for entry in by_name.values()]
     clients += [entry[1:] for entry in mcp_server._OPERATION_CLIENTS]
     for module, name, factory in clients:
         monkeypatch.setattr(auth, factory, _real_client(module, name))
-    return mcp_server.get_mcp_instance()[0]
+    if deployment not in _SERVERS:
+        _SERVERS[deployment] = mcp_server.get_mcp_instance()[0]
+    return _SERVERS[deployment]
 
 
 @pytest.fixture
@@ -69,6 +76,43 @@ def _arguments(tool: Any) -> dict[str, Any]:
     }
 
 
+def _call_each(
+    server: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    replies: dict[str, Response | None],
+    *,
+    confirm: bool = True,
+) -> dict[str, tuple[dict[str, Any], int]]:
+    """Each tool's structured reply and its number of upstream requests.
+
+    One client session serves every call, because a client reads the whole tool
+    list before it checks the first reply.
+    """
+    tools = registered_tools(server)
+    served: dict[str, tuple[dict[str, Any], int]] = {}
+
+    async def run() -> None:
+        async with Client(server) as client:
+            for name, reply in replies.items():
+                sent: list[int] = []
+
+                def request(*_a: Any, _sent=sent, _reply=reply, **_k: Any) -> Any:
+                    _sent.append(1)
+                    return _reply
+
+                monkeypatch.setattr(BaseAtlassianClient, "request", request)
+                arguments = _arguments(tools[name])
+                if confirm and "confirm" in tools[name].parameters["properties"]:
+                    arguments["confirm"] = True
+                result = await client.call_tool(
+                    name, arguments, meta={"arbora/approval_ref": "test-approval"}
+                )
+                served[name] = (result.structured_content, len(sent))
+
+    asyncio.run(run())
+    return served
+
+
 def _call(
     server: Any,
     monkeypatch: pytest.MonkeyPatch,
@@ -77,51 +121,34 @@ def _call(
     *,
     confirm: bool = True,
 ) -> tuple[dict[str, Any], int]:
-    """The structured reply of one tool and the number of upstream requests."""
-    sent: list[int] = []
-
-    def request(*_args: Any, **_kwargs: Any) -> Response | None:
-        sent.append(1)
-        return reply
-
-    monkeypatch.setattr(BaseAtlassianClient, "request", request)
-    tool = registered_tools(server)[name]
-    arguments = _arguments(tool)
-    if confirm and "confirm" in tool.parameters["properties"]:
-        arguments["confirm"] = True
-
-    async def run() -> Any:
-        async with Client(server) as client:
-            return await client.call_tool(
-                name, arguments, meta={"arbora/approval_ref": "test-approval"}
-            )
-
-    return asyncio.run(run()).structured_content, len(sent)
+    """The structured reply of one tool and its number of upstream requests."""
+    return _call_each(server, monkeypatch, {name: reply}, confirm=confirm)[name]
 
 
 # spec: CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R011
 def test_every_closed_tool_delivers_a_filled_reply(cloud, monkeypatch) -> None:
     """The client accepts a reply with every model field set."""
+    bodies = {}
     for name in CLOSED:
         schema = tool_effects.CLOSED_OUTPUT_MODELS[name].model_json_schema()
-        body = _sample(schema, schema)
-        served, _ = _call(
-            cloud, monkeypatch, name, Response(status_code=200, data=body, message="ok")
-        )
-        assert served["data"] == body, name
+        bodies[name] = _sample(schema, schema)
+    replies = {
+        name: Response(status_code=200, data=body, message="ok")
+        for name, body in bodies.items()
+    }
+    served = _call_each(cloud, monkeypatch, replies)
+    for name, body in bodies.items():
+        assert served[name][0]["data"] == body, name
 
 
 # spec: CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R011
 def test_an_upstream_error_reaches_the_caller(cloud, monkeypatch) -> None:
     """The error text stays in the message and the data is null."""
     body = {"errorMessages": ["No access."], "errors": {"id": "unknown"}}
-    for name in CLOSED:
-        served, _ = _call(
-            cloud,
-            monkeypatch,
-            name,
-            Response(status_code=403, data=body, message="Error: Forbidden"),
-        )
+    reply = Response(status_code=403, data=body, message="Error: Forbidden")
+    for name, (served, _) in _call_each(
+        cloud, monkeypatch, dict.fromkeys(CLOSED, reply)
+    ).items():
         assert served["data"] is None, name
         assert served["message"] == "Error: Forbidden: No access.; id: unknown", name
 
@@ -132,8 +159,8 @@ def test_a_refused_closed_write_reaches_the_caller(cloud, monkeypatch) -> None:
     tools = registered_tools(cloud)
     gated = [n for n in CLOSED if "confirm" in tools[n].parameters["properties"]]
     assert gated
-    for name in gated:
-        served, sent = _call(cloud, monkeypatch, name, None, confirm=False)
+    refusals = _call_each(cloud, monkeypatch, dict.fromkeys(gated, None), confirm=False)
+    for name, (served, sent) in refusals.items():
         assert served["cancelled"] is True, name
         assert sent == 0, name
 
