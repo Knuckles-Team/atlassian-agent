@@ -163,8 +163,31 @@ def _declare_gate_forced_reads() -> None:
             destructive_operation(method)
 
 
+# Row: CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R012
+#: The GET reads whose reply can hold a credential or is a whole site export:
+#: a webhook carries the free-form configuration that holds its signing
+#: secret, and the backup download returns the site's data.
+_VALUE_BEARING_READ_METHODS = frozenset(
+    {
+        "confluence_server_download_backup_file",
+        "confluence_server_find_webhooks",
+        "confluence_server_get_webhook",
+    }
+)
+
+
+def _declare_value_bearing_reads() -> None:
+    """Declare the value-bearing reads destructive, once, at import."""
+    from scion_sdk.mcp.destructive import destructive_operation
+
+    methods = _api_method_map()
+    for method_name in sorted(_VALUE_BEARING_READ_METHODS):
+        destructive_operation(methods[method_name])
+
+
 _declare_write_methods()
 _declare_gate_forced_reads()
+_declare_value_bearing_reads()
 
 
 # ---------------------------------------------------------------------------
@@ -361,7 +384,7 @@ class IssueTypeScreenSchemeRef(BaseModel):
 class IssueTypeScreenSchemeProjectAssociation(BaseModel):
     """One value of GET /rest/api/3/issuetypescreenscheme/project."""
 
-    issueTypeScreenScheme: list[IssueTypeScreenSchemeRef] | None = None
+    issueTypeScreenScheme: IssueTypeScreenSchemeRef | None = None
     projectIds: list[str] | None = None
 
 
@@ -431,7 +454,7 @@ class WorkflowSchemeProjectAssociation(BaseModel):
     """One value of GET /rest/api/3/workflowscheme/project."""
 
     projectIds: list[str] | None = None
-    workflowScheme: list[WorkflowScheme] | None = None
+    workflowScheme: WorkflowScheme | None = None
 
 
 class RuleConfiguration(BaseModel):
@@ -917,11 +940,35 @@ def _narrow(value: Any, spec: dict[str, Any] | None) -> Any:
     return value
 
 
+def _error_detail(data: Any) -> str:
+    """The messages of one upstream error body, joined."""
+    if not isinstance(data, dict):
+        return ""
+    messages = [str(item) for item in data.get("errorMessages") or []]
+    errors = data.get("errors")
+    if isinstance(errors, dict):
+        messages += [f"{field}: {text}" for field, text in errors.items()]
+    return "; ".join(messages)
+
+
 def _filter_response(result: Any, spec: dict[str, Any] | None) -> Any:
-    """Narrow one client Response's data; any other return passes through."""
+    """Narrow one client Response's data to the allowlist.
+
+    An error body and a body that is no JSON object do not fit the model, so
+    ``data`` is null and ``message`` says what happened.
+    """
     if not hasattr(result, "model_copy") or not hasattr(result, "data"):
         return result
     data = result.data
+    if data is None:
+        return result
+    if result.status_code >= 400:
+        parts = [part for part in (result.message, _error_detail(data)) if part]
+        return result.model_copy(update={"data": None, "message": ": ".join(parts)})
+    if not isinstance(data, dict) or set(data) == {"content"}:
+        empty = isinstance(data, dict) and not data["content"]
+        message = result.message if empty else "The reply is not a JSON object"
+        return result.model_copy(update={"data": None, "message": message})
     narrowed = _narrow(data, spec)
     if narrowed is data:
         return result
@@ -973,24 +1020,40 @@ def _install_filters() -> None:
 _install_filters()
 
 
-def closed_envelope(model: type[BaseModel]) -> dict[str, Any]:
+def closed_envelope(model: type[BaseModel], *, gated: bool = False) -> dict[str, Any]:
     """The closed served output schema of one configuration read.
 
     The envelope is the client ``Response`` (``status_code``, ``data``,
     ``message``) with ``data`` described by the named model; the top level is
-    closed, so no key outside the envelope is served.
+    closed, so no key outside the envelope is served. ``data`` is null on an
+    error. The definitions sit at the root, where a client resolves them. A
+    ``gated`` tool can also answer with a refusal, so its envelope has the
+    refusal fields and requires none.
     """
-    return {
+    # Row: CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R011
+    data = model.model_json_schema()
+    definitions = data.pop("$defs", None)
+    schema: dict[str, Any] = {
         "title": f"Response[{model.__name__}]",
         "type": "object",
         "properties": {
             "status_code": {"title": "Status Code", "type": "integer"},
-            "data": model.model_json_schema(),
+            "data": {**data, "type": ["object", "null"]},
             "message": {"title": "Message", "type": ["string", "null"]},
         },
-        "required": ["status_code", "data", "message"],
         "additionalProperties": False,
     }
+    if definitions:
+        schema["$defs"] = definitions
+    if gated:
+        schema["properties"] |= {
+            "cancelled": {"title": "Cancelled", "type": "boolean"},
+            "operation": {"title": "Operation", "type": "string"},
+            "reason": {"title": "Reason", "type": ["string", "null"]},
+        }
+    else:
+        schema["required"] = ["status_code", "data", "message"]
+    return schema
 
 
 def _served_tool_methods(
@@ -1037,13 +1100,19 @@ def enforce_served_effects(mcp: Any) -> None:
     (the declared connector's extra registrations and the console server),
     so both publish the same surface.
     """
-    from scion_sdk.mcp.destructive import is_declared_destructive
+    from scion_sdk.mcp.destructive import (
+        destructive_operation,
+        is_declared_destructive,
+    )
     from scion_sdk.mcp.tool_surface import registered_tools
 
     methods = _api_method_map()
     for tool_name, component in registered_tools(mcp).items():
         dispatched = _served_tool_methods(tool_name, methods)
         write = any(is_declared_destructive(method) for method in dispatched)
+        if write:
+            # Row: CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R013
+            destructive_operation(component.fn)
         current = component.annotations
         component.annotations = ToolAnnotations(
             title=(current.title if current is not None else None)
@@ -1055,7 +1124,7 @@ def enforce_served_effects(mcp: Any) -> None:
         )
         model = CLOSED_OUTPUT_MODELS.get(tool_name)
         if model is not None:
-            component.output_schema = closed_envelope(model)
+            component.output_schema = closed_envelope(model, gated=write)
 
 
 def register_tool_effects(context: Any) -> None:

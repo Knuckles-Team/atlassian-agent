@@ -239,7 +239,10 @@ def test_every_served_tool_effect_equals_its_declaration(
     methods = _api_methods()
     gate_forced = {
         methods[name]
-        for name in tool_effects._GATE_FORCED_READ_METHODS
+        for name in (
+            tool_effects._GATE_FORCED_READ_METHODS
+            | tool_effects._VALUE_BEARING_READ_METHODS
+        )
         if name in methods
     }
     assert gate_forced, "the gate-forced read set names no existing method"
@@ -280,7 +283,7 @@ def test_every_served_tool_effect_equals_its_declaration(
                     operation_verb(method) in _WRITE_VERBS or method in gate_forced
                 ), (
                     f"{name}: a declared method is neither a write verb nor a "
-                    "documented gate-forced read"
+                    "documented gate-forced or value-bearing read"
                 )
 
 
@@ -453,4 +456,5 @@ def test_configuration_reads_drop_every_key_outside_the_model() -> None:
 
     plain = reply(client_for(JiraCloudAPI), "a non-object upstream body")
     out = plain.jira_cloud_get_configuration()
-    assert out.data == "a non-object upstream body"
+    assert out.data is None
+    assert out.message == "The reply is not a JSON object"

@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- The closed Jira configuration tools work in clients that check the output schema. Their schemas had references that did not resolve, and their errors and refusals did not fit the schema.
+- An upstream error of a closed tool keeps its messages.
+
+### Security
+- The Data Center webhook reads and the backup download need confirmation, because they can return a signing secret or the site's data.
+
 ## [2.4.10] - 2026-12-03
 
 ### Changed

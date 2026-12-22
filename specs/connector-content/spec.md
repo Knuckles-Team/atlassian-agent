@@ -41,6 +41,9 @@ The fleet operator and the engine rely on this behaviour of ``: its pack adds te
 - If `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R002` is not met, its proving test fails: declare access contracts for the competency reads of atlassian-agent.
 - If `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R007` is not met, its proving test fails: a configuration read serves an open or unnamed output model or leaks a key outside its allowlist.
 - If `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R008` is not met, its proving test fails: a served annotation deviates from the effect table or a write tool lacks its explicit declaration.
+- If `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R011` is not met, its proving test fails: a client refuses a reply, an error or a refusal of a closed tool.
+- If `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R012` is not met, its proving test fails: a value-bearing read runs without confirmation.
+- If `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R013` is not met, its proving test fails: a destructive tool has no declared served function or no `confirm` argument.
 
 ## Requirements
 
@@ -49,6 +52,9 @@ The fleet operator and the engine rely on this behaviour of ``: its pack adds te
 - **FR-003**: The pack extends only the core ontology. Rows: `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R004`.
 - **FR-004**: A configuration read is served as a closed named model. Rows: `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R007`.
 - **FR-005**: Every write tool is explicitly declared destructive and every served tool carries the fleet effect annotation. Rows: `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R008`.
+- **FR-006**: A closed tool delivers its replies, errors and refusals. Rows: `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R011`.
+- **FR-007**: A read that can return a credential or a site export needs confirmation. Rows: `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R012`.
+- **FR-008**: The served function carries the write declaration. Rows: `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R013`.
 
 ## Success Criteria
 
@@ -57,6 +63,9 @@ The fleet operator and the engine rely on this behaviour of ``: its pack adds te
 - **SC-003**: The served Turtle declares none of the listed core terms. Rows: `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R004`.
 - **SC-004**: Every served configuration read serves a closed named output model and drops every key outside its allowlist. Rows: `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R007`.
 - **SC-005**: The effect check over the whole served surface reports 0 violations: every write declared, every annotation matched. Rows: `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R008`.
+- **SC-006**: The tests call each closed tool through a schema-checking client with a filled reply, an error and a refusal. Rows: `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R011`.
+- **SC-007**: The test shows a refusal without a request and the whole reply after confirmation. Rows: `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R012`.
+- **SC-008**: The test covers every destructive tool of the Cloud and the Data Center surface. Rows: `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R013`.
 
 ## Assumptions
 
@@ -97,3 +106,10 @@ The Atlassian classes join with the classes other fleet connectors serve through
 | FR-003 | `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R004` | plan.md Production caller chain | T-002 | tests/test_ontology_extends_core.py::test_pack_declares_no_core_term |
 | FR-004 | `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R007` | [plan.md](plan.md) | T-007 | [test-spec.md](test-spec.md) |
 | FR-005 | `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R008` | [plan.md](plan.md) | T-008 | [test-spec.md](test-spec.md) |
+| FR-006 | `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R011` | [plan.md](plan.md) | T-011 | [test-spec.md](test-spec.md) |
+| FR-007 | `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R012` | [plan.md](plan.md) | T-012 | [test-spec.md](test-spec.md) |
+| FR-008 | `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R013` | [plan.md](plan.md) | T-013 | [test-spec.md](test-spec.md) |
+
+## Overlap check
+
+The fleet's connectors were compared before this connector was extended. `plane-agent`, `github-agent` and `gitlab-api` also serve issues, but each talks to its own system with its own endpoints, permission model and record ids. None of them reaches the issue, page, organization or directory endpoints this connector serves, and none serves wiki pages of this system. They share the core issue and document classes, not a client, so no existing connector fits.
