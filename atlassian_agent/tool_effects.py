@@ -164,9 +164,8 @@ def _declare_gate_forced_reads() -> None:
 
 
 # Row: CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R012
-#: The GET reads whose reply can hold a credential or is a whole site export:
-#: a webhook carries the free-form configuration that holds its signing
-#: secret, and the backup download returns the site's data.
+#: The GET reads that need confirmation: the webhook reads, whose
+#: configuration is free-form, and the backup download.
 _VALUE_BEARING_READ_METHODS = frozenset(
     {
         "confluence_server_download_backup_file",

@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - An upstream error of a closed tool keeps its messages.
 
 ### Security
-- The Data Center webhook reads and the backup download need confirmation, because they can return a signing secret or the site's data.
+- The Data Center webhook reads and the backup download need confirmation.
 
 ## [2.4.10] - 2026-12-03
 

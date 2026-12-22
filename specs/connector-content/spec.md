@@ -42,7 +42,7 @@ The fleet operator and the engine rely on this behaviour of ``: its pack adds te
 - If `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R007` is not met, its proving test fails: a configuration read serves an open or unnamed output model or leaks a key outside its allowlist.
 - If `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R008` is not met, its proving test fails: a served annotation deviates from the effect table or a write tool lacks its explicit declaration.
 - If `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R011` is not met, its proving test fails: a client refuses a reply, an error or a refusal of a closed tool.
-- If `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R012` is not met, its proving test fails: a value-bearing read runs without confirmation.
+- If `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R012` is not met, its proving test fails: a webhook read or the backup download does not ask for confirmation.
 - If `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R013` is not met, its proving test fails: a destructive tool has no declared served function or no `confirm` argument.
 
 ## Requirements
@@ -53,7 +53,7 @@ The fleet operator and the engine rely on this behaviour of ``: its pack adds te
 - **FR-004**: A configuration read is served as a closed named model. Rows: `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R007`.
 - **FR-005**: Every write tool is explicitly declared destructive and every served tool carries the fleet effect annotation. Rows: `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R008`.
 - **FR-006**: A closed tool delivers its replies, errors and refusals. Rows: `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R011`.
-- **FR-007**: A read that can return a credential or a site export needs confirmation. Rows: `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R012`.
+- **FR-007**: The webhook reads and the backup download need confirmation. Rows: `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R012`.
 - **FR-008**: The served function carries the write declaration. Rows: `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R013`.
 
 ## Success Criteria
