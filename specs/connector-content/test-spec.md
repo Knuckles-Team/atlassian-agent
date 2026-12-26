@@ -20,7 +20,7 @@ Governing spec: [spec.md](spec.md).
 - `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R012`: `tests/test_served_replies.py::test_a_value_bearing_read_needs_confirmation`. The test shows a refusal without a request and the whole reply after confirmation.
 - `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R013`: `tests/test_served_replies.py::test_every_destructive_tool_is_declared_and_gated`. The test covers every destructive tool of the Cloud and the Data Center surface.
 - `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R030`: new: `tests/test_page_labels_source.py::test_the_page_labels_source_fans_out_over_the_pages_source` — the declaration names the page-labels source, its fan-out over the pages source and the page record type; `test_the_source_reads_one_page_per_parent_record` serves recorded pages and labels through the real sync runner and asserts one child read per parent page and one record per label (planned).
-
+- `CONN-ATLASSIAN-AGENT-CONNECTOR-CONTENT-R003`: `tests/test_models.py::test_response_html_error_page_is_summarised` and `::test_response_json_error_message_is_surfaced`. The HTML page is reduced to text with the status in the message, and the JSON error message is surfaced.
 
 ## Failure modes
 
